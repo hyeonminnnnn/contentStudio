@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000" viewBox="0 0 1000 1000">
+  <defs>
+    <radialGradient id="glow" cx="50%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#1e222b" />
+      <stop offset="100%" stop-color="#09090b" />
+    </radialGradient>
+  </defs>
+  <rect width="1000" height="1000" fill="url(#glow)" />
+
+  <!-- 미니멀 무선 동기화(Sync) 링 심볼 -->
+  <g transform="translate(500, 355)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M -88 -12 A 92 92 0 0 1 78 -48" stroke="#fde047" stroke-width="22" />
+    <polyline points="42,-68 84,-46 66,-4" stroke="#fde047" stroke-width="22" />
+    <path d="M 88 12 A 92 92 0 0 1 -78 48" stroke="#fafafa" stroke-width="22" />
+    <polyline points="-42,68 -84,46 -66,4" stroke="#fafafa" stroke-width="22" />
+    <circle cx="0" cy="0" r="16" fill="#fde047" />
+  </g>
+
+  <!-- 브랜드 워드마크 -->
+  <text
+    x="500"
+    y="610"
+    text-anchor="middle"
+    fill="#fafafa"
+    font-family="Pretendard, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
+    font-size="148"
+    font-weight="900"
+    letter-spacing="10"
+  >AI SYNC</text>
+
+  <!-- 하단 미니 포인트 바 -->
+  <rect x="370" y="665" width="260" height="12" rx="6" fill="#fde047" />
+</svg>

@@ -1,0 +1,18 @@
+# 의존성 및 빌드 산출물
+node_modules/
+.next/
+out/
+dist/
+
+# 환경 변수 (API 키 보호)
+.env
+.env.local
+.env*.local
+
+# OS 및 에디터 임시 파일
+.DS_Store
+Thumbs.db
+*.log
+
+# 렌더링 임시 출력물
+exports/

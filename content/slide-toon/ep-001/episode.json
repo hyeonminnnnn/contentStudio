@@ -1,0 +1,123 @@
+{
+  "id": "ep-001",
+  "title": "금요일 오후 5시 55분의 비극",
+  "seriesType": "mini-series",
+  "partLabel": "1/2화",
+  "characterSheet": "characters/white-bear-ref.jpg",
+  "instagramCaption": "금요일 5시 55분, 슬랙 알림 소리만큼 무서운 게 있을까...\n결말은 내일 2화에서 공개됩니다!\n\n여러분이 겪은 최악의 퇴근 직전 요청은 뭐였나요? 댓글로 남겨주세요 👇\n\n#인스타툰 #직장인툰 #공감툰 #개발자일상 #퇴근하고싶다",
+  "createdAt": "2026-12-10T02:00:00.000Z",
+  "updatedAt": "2026-12-10T02:00:00.000Z",
+  "slides": [
+    {
+      "id": "slide-1",
+      "index": 1,
+      "imageFile": "slide-1.jpg",
+      "imagePrompt": "Hand-drawn crayon and pencil doodle on warm off-white sketchbook paper, minimalist cute tired white bear office worker with dark circles holding coffee mug staring blankly at monitor, ample blank space at top, no text, no speech bubbles",
+      "paperGrain": true,
+      "overlays": [
+        {
+          "id": "ov-1",
+          "text": "금요일 5시 55분의 비극",
+          "style": "title",
+          "tail": "none",
+          "x": 8,
+          "y": 9,
+          "width": 84,
+          "fontSize": 66,
+          "fontFamily": "gaegu",
+          "color": "#1c1917",
+          "bgColor": "#fde68a",
+          "rotation": -1.5
+        },
+        {
+          "id": "ov-2",
+          "text": "5분만 버티면\n주말이다...",
+          "style": "thought",
+          "tail": "bottom-left",
+          "x": 45,
+          "y": 23,
+          "width": 44,
+          "fontSize": 42,
+          "fontFamily": "gaegu",
+          "color": "#1c1917",
+          "bgColor": "#ffffff",
+          "rotation": 1
+        }
+      ]
+    },
+    {
+      "id": "slide-2",
+      "index": 2,
+      "imageFile": "slide-1.jpg",
+      "imagePrompt": "Hand-drawn crayon and pencil doodle on warm off-white sketchbook paper, same white bear office worker shocked with wide eyes as a small notification icon pops up on monitor, simple minimal desk, ample blank space at top, no text, no speech bubbles",
+      "paperGrain": true,
+      "overlays": [
+        {
+          "id": "ov-3",
+          "text": "[팀장님] ㅇㅇ씨,\n혹시 지금 잠깐 가능할까요?",
+          "style": "narration",
+          "tail": "none",
+          "x": 10,
+          "y": 10,
+          "width": 80,
+          "fontSize": 42,
+          "fontFamily": "gaegu",
+          "color": "#1c1917",
+          "bgColor": "#fffbeb",
+          "rotation": -0.5
+        },
+        {
+          "id": "ov-4",
+          "text": "불가능합니다...\n라고 말하고 싶었다.",
+          "style": "speech",
+          "tail": "bottom-left",
+          "x": 12,
+          "y": 27,
+          "width": 54,
+          "fontSize": 40,
+          "fontFamily": "hi-melody",
+          "color": "#1c1917",
+          "bgColor": "#ffffff",
+          "rotation": 1
+        }
+      ]
+    },
+    {
+      "id": "slide-3",
+      "index": 3,
+      "imageFile": "slide-1.jpg",
+      "imagePrompt": "Hand-drawn crayon and pencil doodle on warm off-white sketchbook paper, same white bear office worker frozen like stone in front of monitor with dramatic simple pencil shading lines behind, ample blank space at top and bottom, no text, no speech bubbles",
+      "paperGrain": true,
+      "overlays": [
+        {
+          "id": "ov-5",
+          "text": "그렇게 팀장님이 보낸 파일명은\n'최종_진짜최종_수정요청.pptx'였다.",
+          "style": "narration",
+          "tail": "none",
+          "x": 9,
+          "y": 10,
+          "width": 82,
+          "fontSize": 40,
+          "fontFamily": "gaegu",
+          "color": "#1c1917",
+          "bgColor": "#ffffff",
+          "rotation": 0
+        },
+        {
+          "id": "ov-6",
+          "text": "2화에서 계속... →\n(팔로우하고 곰돌이의 반격 보기)",
+          "style": "cliffhanger",
+          "tail": "none",
+          "x": 12,
+          "y": 80,
+          "width": 76,
+          "fontSize": 36,
+          "fontFamily": "gaegu",
+          "color": "#fef3c7",
+          "bgColor": "#1c1917",
+          "rotation": 0
+        }
+      ]
+    }
+  ]
+}
