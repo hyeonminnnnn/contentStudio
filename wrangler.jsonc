@@ -1,0 +1,8 @@
+{
+  "name": "ai-sync-play",
+  "compatibility_date": "2026-12-11",
+  "assets": {
+    "directory": "./deploy",
+    "html_handling": "auto-trailing-slash"
+  }
+}
