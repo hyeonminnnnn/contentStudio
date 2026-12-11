@@ -1244,6 +1244,8 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
+window.__TAKO_SFX_B64__ = {"sauce":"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","mayo":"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","sprinkle1":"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","sprinkle2":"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","sprinkle3":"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"};
+
 const {
   createSharedTextures,
   create8HoleCastIronPan,
@@ -6003,6 +6005,53 @@ function createSoundEngine() {
   let brownBuf = null;
   let crackleBuf = null;
 
+  // 실제 녹음 Foley MP3 디코딩 버퍼 (sauce, mayo, sprinkle1~3)
+  const sampleBufs = {
+    sauce: null,
+    mayo: null,
+    sprinkles: [],
+  };
+  let lastSprinkleIdx = -1;
+  let activeMayoSampleSrc = null;
+  let activeMayoSampleGain = null;
+
+  function base64ToArrayBuffer(b64) {
+    const bin = atob(b64);
+    const len = bin.length;
+    const bytes = new Uint8Array(len);
+    for (let i = 0; i < len; i++) bytes[i] = bin.charCodeAt(i);
+    return bytes.buffer;
+  }
+
+  function loadEmbeddedSamples() {
+    const raw = typeof window !== 'undefined' ? window.__TAKO_SFX_B64__ : null;
+    if (!raw || !ctx) return;
+    const decodeOne = (key, onDone) => {
+      if (!raw[key]) return;
+      try {
+        ctx.decodeAudioData(base64ToArrayBuffer(raw[key])).then(onDone).catch(() => {});
+      } catch {}
+    };
+    decodeOne('sauce', (buf) => { sampleBufs.sauce = buf; });
+    decodeOne('mayo', (buf) => { sampleBufs.mayo = buf; });
+    ['sprinkle1', 'sprinkle2', 'sprinkle3'].forEach((k) => {
+      decodeOne(k, (buf) => { sampleBufs.sprinkles.push(buf); });
+    });
+  }
+
+  function playSampleBuffer(buf, { gain = 0.75, rate = 1.0 } = {}) {
+    if (!buf || !canPlayOneShot()) return false;
+    const now = ctx.currentTime;
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.playbackRate.setValueAtTime(rate, now);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(gain, now);
+    src.connect(g).connect(fxBus);
+    src.start(now);
+    return true;
+  }
+
   // 연속 루프 노드 참조
   const loops = {
     // 주물 철판 지글거림 (이중 대역 노이즈 + 기름 톡톡 크래클)
@@ -6355,6 +6404,7 @@ function createSoundEngine() {
 
     createNoiseBuffers(ctx);
     setupContinuousLoops();
+    loadEmbeddedSamples();
 
     initialized = true;
 
@@ -6441,16 +6491,59 @@ function createSoundEngine() {
   }
 
   /**
-   * 마요네즈 병을 꾹 눌러 그릴 때의 연속적이고 매끄러운 '쭈우우욱—' 사출음
+   * 마요네즈 병을 꾹 눌러 그릴 때의 연속 실제 Foley 사출음 ('쭈우우욱—')
    * @param {boolean} active
    */
   function setMayoSqueeze(active) {
-    pendingState.mayoActive = Boolean(active);
+    const next = Boolean(active);
+    const prev = pendingState.mayoActive;
+    pendingState.mayoActive = next;
     if (!initialized || !ctx) return;
     const now = ctx.currentTime;
-    const on = pendingState.mayoActive;
-    loops.mayoBodyGain.gain.setTargetAtTime(on ? 0.095 : 0, now, on ? 0.038 : 0.055);
-    loops.mayoTipGain.gain.setTargetAtTime(on ? 0.022 : 0, now, on ? 0.032 : 0.048);
+
+    // 실제 녹음 mayo.mp3 샘플이 디코딩되어 있으면 매끄러운 루프 재생!
+    if (sampleBufs.mayo) {
+      loops.mayoBodyGain.gain.setTargetAtTime(0, now, 0.02);
+      loops.mayoTipGain.gain.setTargetAtTime(0, now, 0.02);
+
+      if (next && !prev && !muted) {
+        if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+        if (activeMayoSampleSrc) {
+          try { activeMayoSampleSrc.stop(); } catch {}
+          activeMayoSampleSrc = null;
+        }
+        const src = ctx.createBufferSource();
+        src.buffer = sampleBufs.mayo;
+        src.loop = true;
+        src.loopStart = 0.06;
+        src.loopEnd = Math.max(0.20, sampleBufs.mayo.duration - 0.07);
+        src.playbackRate.setValueAtTime(0.96 + Math.random() * 0.08, now);
+
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(0.72, now + 0.025);
+
+        src.connect(g).connect(fxBus);
+        src.start(now, 0.02);
+        activeMayoSampleSrc = src;
+        activeMayoSampleGain = g;
+      } else if (!next && activeMayoSampleSrc) {
+        const stopSrc = activeMayoSampleSrc;
+        const stopGain = activeMayoSampleGain;
+        activeMayoSampleSrc = null;
+        activeMayoSampleGain = null;
+        if (stopGain) {
+          stopGain.gain.cancelScheduledValues(now);
+          stopGain.gain.setTargetAtTime(0.0001, now, 0.025);
+        }
+        try { stopSrc.stop(now + 0.09); } catch {}
+      }
+      return;
+    }
+
+    // 샘플 로딩 전 폴백
+    loops.mayoBodyGain.gain.setTargetAtTime(next ? 0.095 : 0, now, next ? 0.038 : 0.055);
+    loops.mayoTipGain.gain.setTargetAtTime(next ? 0.022 : 0, now, next ? 0.032 : 0.048);
   }
 
   // --- 촉각 원샷 사운드들 ---
@@ -6524,45 +6617,53 @@ function createSoundEngine() {
   }
 
   /**
-   * 문어 조각 투하 (촉촉한 풍덩 + 짧은 지글 반응)
+   * 문어 조각 투하 (만화 같은 '또잉' 제거 → 차가운 문어가 뜨거운 철판·반죽에 닿는 촉촉한 '취이익~')
    */
   function playOctopusDrop() {
     if (!canPlayOneShot()) return;
     const now = ctx.currentTime;
-    const pm = pickPitchMult('octo', 0.08);
+    const pm = pickPitchMult('octo', 0.07);
 
-    // 촉촉한 플롭(plop) 공명
-    const osc = ctx.createOscillator();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(195 * pm, now);
-    osc.frequency.exponentialRampToValueAtTime(430 * pm, now + 0.038);
-    osc.frequency.exponentialRampToValueAtTime(240 * pm, now + 0.085);
-
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.0001, now);
-    g.gain.linearRampToValueAtTime(varyGain(0.16), now + 0.008);
-    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.095);
-
-    osc.connect(g).connect(fxBus);
-    osc.start(now);
-    osc.stop(now + 0.1);
-
-    // 반죽/철판 접촉 미세 지글
+    // 1) 촉촉하고 시원하게 올라오는 팬 지글 스파이크 ('취이익~')
+    triggerNoiseBurst({
+      buffer: crackleBuf,
+      startTime: now,
+      duration: 0.24,
+      filterType: 'bandpass',
+      freqStart: 3600 * pm,
+      freqEnd: 2100 * pm,
+      q: 0.85,
+      peakGain: varyGain(0.115),
+      attack: 0.014,
+    });
     triggerNoiseBurst({
       buffer: whiteBuf,
-      startTime: now + 0.015,
-      duration: 0.14,
+      startTime: now + 0.008,
+      duration: 0.21,
       filterType: 'bandpass',
-      freqStart: 3900 * pm,
-      freqEnd: 2600 * pm,
-      q: 1.2,
-      peakGain: varyGain(0.045),
-      attack: 0.012,
+      freqStart: 4800 * pm,
+      freqEnd: 2900 * pm,
+      q: 0.9,
+      peakGain: varyGain(0.052),
+      attack: 0.016,
+    });
+    // 2) 반죽에 묵직하게 닿는 아주 은은한 무음정 터치
+    triggerNoiseBurst({
+      buffer: brownBuf,
+      startTime: now,
+      duration: 0.045,
+      filterType: 'lowpass',
+      freqStart: 460 * pm,
+      q: 0.7,
+      peakGain: varyGain(0.065),
+      attack: 0.004,
     });
   }
 
   /**
-   * 토핑 뿌리기 (오실레이터 '띢'·화이트노이즈 '지지직' 완전 제거 → 순수 폴리의 경쾌한 '챡! 챡!' / '사챡!')
+   * 토핑 뿌리기:
+   * - 파래/가쓰오: 실제 녹음 Foley('sprinkle1~3.mp3')로 경쾌한 '챡! 챡!' 재생
+   * - 파/텐카스/생강('ingredient'): 뜨거운 반죽에 닿는 가벼운 '취익~' 지글 반응
    * @param {'katsuo'|'aonori'|'ingredient'} [kind='aonori']
    */
   function playSprinkle(kind = 'aonori') {
@@ -6570,129 +6671,65 @@ function createSoundEngine() {
     const now = ctx.currentTime;
     const pm = pickPitchMult(`sprinkle_${kind}`, 0.07);
 
-    if (kind === 'katsuo') {
-      // 가쓰오부시: 얇고 바삭한 포가 흩뿌려지는 경쾌한 종이결 '사챡!' (무음정 쉐이핑 노이즈)
-      triggerNoiseBurst({
-        buffer: pinkBuf,
-        startTime: now,
-        duration: 0.052,
-        filterType: 'bandpass',
-        freqStart: 2500 * pm,
-        freqEnd: 1550 * pm,
-        q: 0.72,
-        peakGain: varyGain(0.135),
-        attack: 0.003,
-      });
-      triggerNoiseBurst({
-        buffer: whiteBuf,
-        startTime: now + 0.004,
-        duration: 0.036,
-        filterType: 'highpass',
-        freqStart: 3900 * pm,
-        q: 0.7,
-        peakGain: varyGain(0.048),
-        attack: 0.004,
-      });
-      return;
-    }
-
     if (kind === 'ingredient') {
-      // 다진 파/텐카스/생강: 반죽 위에 가볍게 떨어지는 순수 무음정 '톡- 사삭'
+      // 다진 파/텐카스/생강: 만화음 없이 뜨거운 철판/반죽에 떨어지는 짧은 '취익~'
       triggerNoiseBurst({
-        buffer: brownBuf,
+        buffer: crackleBuf,
         startTime: now,
-        duration: 0.028,
-        filterType: 'lowpass',
-        freqStart: 780 * pm,
-        q: 0.7,
-        peakGain: varyGain(0.095),
-        attack: 0.002,
+        duration: 0.145,
+        filterType: 'bandpass',
+        freqStart: 4100 * pm,
+        freqEnd: 2500 * pm,
+        q: 0.85,
+        peakGain: varyGain(0.088),
+        attack: 0.01,
       });
       triggerNoiseBurst({
         buffer: pinkBuf,
-        startTime: now + 0.003,
-        duration: 0.03,
-        filterType: 'bandpass',
-        freqStart: 2100 * pm,
-        freqEnd: 1400 * pm,
-        q: 0.8,
-        peakGain: varyGain(0.068),
-        attack: 0.002,
+        startTime: now + 0.006,
+        duration: 0.12,
+        filterType: 'highpass',
+        freqStart: 3200 * pm,
+        q: 0.7,
+        peakGain: varyGain(0.036),
+        attack: 0.012,
       });
       return;
     }
 
-    // 파래가루(aonori): 빠르고 깔끔하게 끊어지는 경쾌한 쉐이커 '챡!' (오실레이터 0%)
+    // 실제 녹음 '챡!' 3종 버퍼를 중복 없이 번갈아 재생!
+    if (sampleBufs.sprinkles.length > 0) {
+      let idx = Math.floor(Math.random() * sampleBufs.sprinkles.length);
+      if (sampleBufs.sprinkles.length > 1 && idx === lastSprinkleIdx) {
+        idx = (idx + 1) % sampleBufs.sprinkles.length;
+      }
+      lastSprinkleIdx = idx;
+      const baseRate = kind === 'katsuo' ? 0.90 : 1.06;
+      const rate = baseRate * (0.96 + Math.random() * 0.08);
+      const gain = kind === 'katsuo' ? 0.68 : 0.74;
+      playSampleBuffer(sampleBufs.sprinkles[idx], { gain, rate });
+      return;
+    }
+
+    // 샘플 로딩 전 폴백
     triggerNoiseBurst({
       buffer: pinkBuf,
       startTime: now,
-      duration: 0.034,
+      duration: 0.036,
       filterType: 'highpass',
-      freqStart: 1950 * pm,
+      freqStart: 2200 * pm,
       q: 0.7,
-      peakGain: varyGain(0.135),
-      attack: 0.002,
-    });
-    triggerNoiseBurst({
-      buffer: whiteBuf,
-      startTime: now + 0.001,
-      duration: 0.026,
-      filterType: 'bandpass',
-      freqStart: 5000 * pm,
-      freqEnd: 3500 * pm,
-      q: 0.75,
-      peakGain: varyGain(0.062),
+      peakGain: varyGain(0.1),
       attack: 0.002,
     });
   }
 
   /**
-   * 꼬치로 타코야키 뒤집기 (오실레이터 '삑삑'·고공명 휘슬 완전 제거 → 실제 철판의 '툭- 사삭- 치익')
-   * @param {number} roundness 0~1 (둥글고 바삭해질수록 껍질 스침이 더 바삭해짐)
+   * 꼬치로 타코야키 뒤집기:
+   * - 사용자 요청에 따라 인위적 효과음을 끄고 따뜻한 철판 지글지글 소리만 깔끔하게 유지
    */
-  function playPickRoll(roundness = 0.5) {
-    if (!canPlayOneShot()) return;
-    const now = ctx.currentTime;
-    const r = clamp(Number(roundness) || 0, 0, 1);
-    const pm = pickPitchMult('pickRoll', 0.07);
-
-    // 1) 타코야키가 주물 홈 안에서 굴러 닿는 둔탁하고 따뜻한 저역 '툭' (무음정)
-    triggerNoiseBurst({
-      buffer: brownBuf,
-      startTime: now,
-      duration: 0.038,
-      filterType: 'lowpass',
-      freqStart: 500 * pm,
-      freqEnd: 320 * pm,
-      q: 0.65,
-      peakGain: varyGain(0.095),
-      attack: 0.003,
-    });
-
-    // 2) 노릇한 껍질이 팬 벽면을 스치며 돌아가는 부드러운 '사삭' (낮은 Q로 휘슬 원천 차단)
-    triggerNoiseBurst({
-      buffer: pinkBuf,
-      startTime: now + 0.008,
-      duration: 0.068,
-      filterType: 'bandpass',
-      freqStart: (1250 + r * 550) * pm,
-      freqEnd: (850 + r * 350) * pm,
-      q: 0.85,
-      peakGain: varyGain(0.062 + r * 0.028),
-      attack: 0.006,
-    });
-
-    // 3) 새 면이 뜨거운 기름 철판에 닿으며 살짝 올라오는 은은한 '치익' 지글 반응
-    triggerNoiseBurst({
-      buffer: crackleBuf,
-      startTime: now + 0.016,
-      duration: 0.095,
-      filterType: 'highpass',
-      freqStart: 3500 * pm,
-      q: 0.7,
-      peakGain: varyGain(0.036),
-      attack: 0.014,
-    });
+  function playPickRoll() {
+    // 굽는 지글지글 ASMR에만 집중할 수 있도록 무음 처리
   }
 
   /**
@@ -6747,14 +6784,19 @@ function createSoundEngine() {
   }
 
   /**
-   * 타코야키 소스 붓질 (휙휙 바람소리 제거 → 부드럽고 촉촉하게 글레이징하는 '슥— 촵')
+   * 타코야키 소스 붓질 (실제 녹음 Foley 'sauce.mp3' 재생, 로딩 전 부드러운 폴백)
    */
   function playSauceBrush() {
     if (!canPlayOneShot()) return;
+    if (sampleBufs.sauce) {
+      playSampleBuffer(sampleBufs.sauce, {
+        gain: 0.85,
+        rate: 0.94 + Math.random() * 0.12,
+      });
+      return;
+    }
     const now = ctx.currentTime;
     const pm = pickPitchMult('brush', 0.07);
-
-    // 1) 부드러운 평붓 모가 촉촉한 소스를 펴 바르는 저·중역 마찰감 ('슥—')
     triggerNoiseBurst({
       buffer: brownBuf,
       startTime: now,
@@ -6766,33 +6808,6 @@ function createSoundEngine() {
       peakGain: varyGain(0.095),
       attack: 0.026,
     });
-
-    triggerNoiseBurst({
-      buffer: pinkBuf,
-      startTime: now + 0.012,
-      duration: 0.125,
-      filterType: 'bandpass',
-      freqStart: 780 * pm,
-      freqEnd: 940 * pm,
-      q: 0.85,
-      peakGain: varyGain(0.042),
-      attack: 0.024,
-    });
-
-    // 2) 진득한 데리야키 소스가 알 표면에 닿는 아주 은은하고 촉촉한 '촵'
-    const wet = ctx.createOscillator();
-    wet.type = 'sine';
-    wet.frequency.setValueAtTime(220 * pm, now + 0.015);
-    wet.frequency.exponentialRampToValueAtTime(325 * pm, now + 0.062);
-
-    const wg = ctx.createGain();
-    wg.gain.setValueAtTime(0.0001, now + 0.015);
-    wg.gain.linearRampToValueAtTime(varyGain(0.022), now + 0.028);
-    wg.gain.exponentialRampToValueAtTime(0.0001, now + 0.068);
-
-    wet.connect(wg).connect(fxBus);
-    wet.start(now + 0.015);
-    wet.stop(now + 0.075);
   }
 
   /**
@@ -8183,7 +8198,7 @@ function applyToppingAt(worldPt, hitPlatedBall) {
     // 소스 발림 속도를 아주 살짝 늦춰 2~3번 부드럽게 문지를수록 진하게 레이어링되는 손맛!
     paintSauceAtWorldPoint(targetBall, worldPt, 0.175, 0.34);
     targetBall.userData.topMeta.sauceStrokes++;
-    if (now - lastSauceSound > 215) {
+    if (now - lastSauceSound > 280) {
       sound.playSauceBrush();
       lastSauceSound = now;
     }
