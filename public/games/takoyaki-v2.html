@@ -5142,6 +5142,7 @@ function createTakoyakiPhysicsSystem(THREE, sharedTextures = null, options = {})
       roundness: 0,
       stickiness: 0,
       totalSpinAngle: 0,
+      isBeingCarried: false,
       quat: new THREE.Quaternion(),
       angVel: new THREE.Vector3(),
 
@@ -5200,6 +5201,15 @@ function createTakoyakiPhysicsSystem(THREE, sharedTextures = null, options = {})
 
     for (let i = 0; i < holes.length; i++) {
       const hole = holes[i];
+
+      // 꼬치로 들어 접시로 옮기는 중인 타코야키는 철판 위에서 완전히 숨기고 가열 중단!
+      if (hole.isBeingCarried) {
+        hole.ballMesh.visible = false;
+        hole.spillMesh.visible = false;
+        hole.sizzleIntensity = 0;
+        hole.smokeIntensity = 0;
+        continue;
+      }
 
       // 식용유 광택 시각화 갱신
       if (hole.oil > 0.01) {
@@ -5900,6 +5910,7 @@ function resetHole(hole, options = {}) {
   hole.roundness = 0;
   hole.stickiness = 0;
   hole.totalSpinAngle = 0;
+  hole.isBeingCarried = false;
 
   hole.quat.identity();
   hole.angVel.set(0, 0, 0);
@@ -6008,6 +6019,10 @@ function createSoundEngine() {
     // 반죽 붓는 소리 (액체 흐름 + 철판 접촉 치이~)
     pourLiquidGain: null,
     pourHissGain: null,
+
+    // 마요네즈 연속 짜기 소리 (크리미하고 부드러운 쭈우우욱~)
+    mayoBodyGain: null,
+    mayoTipGain: null,
   };
 
   // init() 이전에 들어온 연속 루프 상태 보존
@@ -6016,6 +6031,7 @@ function createSoundEngine() {
     sizzleHeat: 0.5,
     butterActive: false,
     batterActive: false,
+    mayoActive: false,
   };
 
   // 청각 피로 방지: 사운드별 마지막 피치 버킷 기록 (연속 동일 피치 회피)
@@ -6218,6 +6234,38 @@ function createSoundEngine() {
 
     loops.pourLiquidGain = pourLiquidGain;
     loops.pourHissGain = pourHissGain;
+
+    // 4) 마요네즈 튜브 연속 짜기 루프 (두두둥 제거 → 부드럽고 매끄러운 '쭈우우욱—')
+    const mayoBodySrc = startLoopSource(pinkBuf, 0.37);
+    const mayoBodyBP = ctx.createBiquadFilter();
+    mayoBodyBP.type = 'bandpass';
+    mayoBodyBP.frequency.value = 1080;
+    mayoBodyBP.Q.value = 2.6;
+
+    const mayoLfo = ctx.createOscillator();
+    mayoLfo.type = 'sine';
+    mayoLfo.frequency.value = 2.3;
+    const mayoLfoDepth = ctx.createGain();
+    mayoLfoDepth.gain.value = 85;
+    mayoLfo.connect(mayoLfoDepth).connect(mayoBodyBP.frequency);
+    mayoLfo.start();
+
+    const mayoBodyGain = ctx.createGain();
+    mayoBodyGain.gain.value = 0;
+    mayoBodySrc.connect(mayoBodyBP).connect(mayoBodyGain).connect(fxBus);
+
+    // 좁은 큐피 노즐 끝 미세 공기/크림 사출감
+    const mayoTipSrc = startLoopSource(whiteBuf, 0.61);
+    const mayoTipBP = ctx.createBiquadFilter();
+    mayoTipBP.type = 'bandpass';
+    mayoTipBP.frequency.value = 2350;
+    mayoTipBP.Q.value = 3.2;
+    const mayoTipGain = ctx.createGain();
+    mayoTipGain.gain.value = 0;
+    mayoTipSrc.connect(mayoTipBP).connect(mayoTipGain).connect(fxBus);
+
+    loops.mayoBodyGain = mayoBodyGain;
+    loops.mayoTipGain = mayoTipGain;
   }
 
   /**
@@ -6318,6 +6366,7 @@ function createSoundEngine() {
     setSizzle(pendingState.sizzleIntensity, pendingState.sizzleHeat);
     setButterMelt(pendingState.butterActive);
     setBatterPour(pendingState.batterActive);
+    setMayoSqueeze(pendingState.mayoActive);
   }
 
   /**
@@ -6389,6 +6438,19 @@ function createSoundEngine() {
     const on = pendingState.batterActive;
     loops.pourLiquidGain.gain.setTargetAtTime(on ? 0.16 : 0, now, on ? 0.045 : 0.09);
     loops.pourHissGain.gain.setTargetAtTime(on ? 0.042 : 0, now, on ? 0.05 : 0.11);
+  }
+
+  /**
+   * 마요네즈 병을 꾹 눌러 그릴 때의 연속적이고 매끄러운 '쭈우우욱—' 사출음
+   * @param {boolean} active
+   */
+  function setMayoSqueeze(active) {
+    pendingState.mayoActive = Boolean(active);
+    if (!initialized || !ctx) return;
+    const now = ctx.currentTime;
+    const on = pendingState.mayoActive;
+    loops.mayoBodyGain.gain.setTargetAtTime(on ? 0.095 : 0, now, on ? 0.038 : 0.055);
+    loops.mayoTipGain.gain.setTargetAtTime(on ? 0.022 : 0, now, on ? 0.032 : 0.048);
   }
 
   // --- 촉각 원샷 사운드들 ---
@@ -6500,28 +6562,105 @@ function createSoundEngine() {
   }
 
   /**
-   * 토핑 뿌리기 (파/텐카스/생강/가쓰오부시/아오노리 바스락 흩뿌림)
+   * 토핑 뿌리기 (지지직 화이트노이즈 제거 → 경쾌하고 깔끔한 '챡! 챡!' / '챡- 사락')
+   * @param {'katsuo'|'aonori'|'ingredient'} [kind='aonori']
    */
-  function playSprinkle() {
+  function playSprinkle(kind = 'aonori') {
     if (!canPlayOneShot()) return;
     const now = ctx.currentTime;
-    const pm = pickPitchMult('sprinkle', 0.09);
-    const grains = 4;
+    const pm = pickPitchMult(`sprinkle_${kind}`, 0.08);
 
-    for (let i = 0; i < grains; i++) {
-      const delay = i * 0.022 + Math.random() * 0.012;
+    if (kind === 'katsuo') {
+      // 가쓰오부시: 얇고 바삭한 가다랑어포를 손끝으로 툭툭 털어 올리는 '챡- 사락'
+      const flick = ctx.createOscillator();
+      flick.type = 'triangle';
+      flick.frequency.setValueAtTime(920 * pm, now);
+      flick.frequency.exponentialRampToValueAtTime(340 * pm, now + 0.018);
+      const fg = ctx.createGain();
+      fg.gain.setValueAtTime(0.0001, now);
+      fg.gain.linearRampToValueAtTime(varyGain(0.055), now + 0.002);
+      fg.gain.exponentialRampToValueAtTime(0.0001, now + 0.022);
+      flick.connect(fg).connect(fxBus);
+      flick.start(now);
+      flick.stop(now + 0.026);
+
+      // 얇은 종이결처럼 가벼운 2연타 챡-사락
       triggerNoiseBurst({
-        buffer: whiteBuf,
-        startTime: now + delay,
-        duration: 0.032 + Math.random() * 0.016,
+        buffer: pinkBuf,
+        startTime: now + 0.003,
+        duration: 0.024,
         filterType: 'bandpass',
-        freqStart: (4800 + Math.random() * 2200) * pm,
-        freqEnd: (3800 + Math.random() * 1400) * pm,
-        q: 2.3,
-        peakGain: varyGain(0.052, 0.2),
-        attack: 0.004,
+        freqStart: 2700 * pm,
+        freqEnd: 1750 * pm,
+        q: 1.7,
+        peakGain: varyGain(0.068),
+        attack: 0.002,
       });
+      triggerNoiseBurst({
+        buffer: pinkBuf,
+        startTime: now + 0.026,
+        duration: 0.018,
+        filterType: 'bandpass',
+        freqStart: 3600 * pm,
+        freqEnd: 2400 * pm,
+        q: 2.0,
+        peakGain: varyGain(0.036),
+        attack: 0.002,
+      });
+      return;
     }
+
+    if (kind === 'ingredient') {
+      // 다진 파/텐카스/생강: 신선한 속재료가 반죽에 톡 떨어지는 가벼운 터치음
+      const osc = ctx.createOscillator();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(560 * pm, now);
+      osc.frequency.exponentialRampToValueAtTime(270 * pm, now + 0.024);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(varyGain(0.075), now + 0.002);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.028);
+      osc.connect(g).connect(fxBus);
+      osc.start(now);
+      osc.stop(now + 0.032);
+
+      triggerNoiseBurst({
+        buffer: pinkBuf,
+        startTime: now + 0.005,
+        duration: 0.02,
+        filterType: 'bandpass',
+        freqStart: 2300 * pm,
+        freqEnd: 1600 * pm,
+        q: 1.5,
+        peakGain: varyGain(0.042),
+        attack: 0.002,
+      });
+      return;
+    }
+
+    // 파래가루(aonori): 작은 가루통을 흔들어 뿌리는 경쾌하고 또렷한 '챡!'
+    const tap = ctx.createOscillator();
+    tap.type = 'triangle';
+    tap.frequency.setValueAtTime(1180 * pm, now);
+    tap.frequency.exponentialRampToValueAtTime(480 * pm, now + 0.015);
+    const tg = ctx.createGain();
+    tg.gain.setValueAtTime(0.0001, now);
+    tg.gain.linearRampToValueAtTime(varyGain(0.068), now + 0.0015);
+    tg.gain.exponentialRampToValueAtTime(0.0001, now + 0.018);
+    tap.connect(tg).connect(fxBus);
+    tap.start(now);
+    tap.stop(now + 0.022);
+
+    triggerNoiseBurst({
+      buffer: pinkBuf,
+      startTime: now + 0.002,
+      duration: 0.017,
+      filterType: 'highpass',
+      freqStart: 3200 * pm,
+      q: 1.2,
+      peakGain: varyGain(0.052),
+      attack: 0.0015,
+    });
   }
 
   /**
@@ -6628,69 +6767,73 @@ function createSoundEngine() {
   }
 
   /**
-   * 타코야키 소스 붓질 (촉촉하고 부드러운 스윽~)
+   * 타코야키 소스 붓질 (휙휙 바람소리 제거 → 부드럽고 촉촉하게 글레이징하는 '슥— 촵')
    */
   function playSauceBrush() {
     if (!canPlayOneShot()) return;
     const now = ctx.currentTime;
-    const pm = pickPitchMult('brush', 0.08);
-    const dur = 0.165;
+    const pm = pickPitchMult('brush', 0.07);
 
-    const src = ctx.createBufferSource();
-    src.buffer = pinkBuf;
-    const offset = Math.random() * (pinkBuf.duration - dur - 0.1);
+    // 1) 부드러운 평붓 모가 촉촉한 소스를 펴 바르는 저·중역 마찰감 ('슥—')
+    triggerNoiseBurst({
+      buffer: brownBuf,
+      startTime: now,
+      duration: 0.145,
+      filterType: 'lowpass',
+      freqStart: 640 * pm,
+      freqEnd: 520 * pm,
+      q: 0.65,
+      peakGain: varyGain(0.095),
+      attack: 0.026,
+    });
 
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'bandpass';
-    filter.Q.value = 1.45;
-    filter.frequency.setValueAtTime(880 * pm, now);
-    filter.frequency.exponentialRampToValueAtTime(2150 * pm, now + dur * 0.55);
-    filter.frequency.exponentialRampToValueAtTime(1250 * pm, now + dur);
+    triggerNoiseBurst({
+      buffer: pinkBuf,
+      startTime: now + 0.012,
+      duration: 0.125,
+      filterType: 'bandpass',
+      freqStart: 780 * pm,
+      freqEnd: 940 * pm,
+      q: 0.85,
+      peakGain: varyGain(0.042),
+      attack: 0.024,
+    });
 
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.0001, now);
-    g.gain.linearRampToValueAtTime(varyGain(0.13), now + dur * 0.32);
-    g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    // 2) 진득한 데리야키 소스가 알 표면에 닿는 아주 은은하고 촉촉한 '촵'
+    const wet = ctx.createOscillator();
+    wet.type = 'sine';
+    wet.frequency.setValueAtTime(220 * pm, now + 0.015);
+    wet.frequency.exponentialRampToValueAtTime(325 * pm, now + 0.062);
 
-    src.connect(filter).connect(g).connect(fxBus);
-    src.start(now, offset, dur + 0.02);
-    src.stop(now + dur + 0.03);
+    const wg = ctx.createGain();
+    wg.gain.setValueAtTime(0.0001, now + 0.015);
+    wg.gain.linearRampToValueAtTime(varyGain(0.022), now + 0.028);
+    wg.gain.exponentialRampToValueAtTime(0.0001, now + 0.068);
+
+    wet.connect(wg).connect(fxBus);
+    wet.start(now + 0.015);
+    wet.stop(now + 0.075);
   }
 
   /**
-   * 마요네즈 짜기 (부드러운 공기/점성 푸슛 소리)
+   * 마요네즈 짜기 시작 시의 아주 작은 노즐 개봉 '뽁' (본 사출은 setMayoSqueeze 연속 루프 담당)
    */
   function playMayoSqueeze() {
     if (!canPlayOneShot()) return;
     const now = ctx.currentTime;
-    const pm = pickPitchMult('mayo', 0.08);
+    const pm = pickPitchMult('mayo', 0.06);
 
     triggerNoiseBurst({
       buffer: pinkBuf,
       startTime: now,
-      duration: 0.115,
+      duration: 0.055,
       filterType: 'bandpass',
-      freqStart: 1350 * pm,
-      freqEnd: 620 * pm,
-      q: 2.1,
-      peakGain: varyGain(0.095),
-      attack: 0.014,
+      freqStart: 1250 * pm,
+      freqEnd: 950 * pm,
+      q: 2.2,
+      peakGain: varyGain(0.045),
+      attack: 0.008,
     });
-
-    // 부드러운 튜브 압축 저역 푸프
-    const osc = ctx.createOscillator();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(290 * pm, now);
-    osc.frequency.exponentialRampToValueAtTime(160 * pm, now + 0.09);
-
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.0001, now);
-    g.gain.linearRampToValueAtTime(varyGain(0.045), now + 0.018);
-    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.095);
-
-    osc.connect(g).connect(fxBus);
-    osc.start(now);
-    osc.stop(now + 0.1);
   }
 
   /**
@@ -6834,6 +6977,7 @@ function createSoundEngine() {
     setSizzle,
     setButterMelt,
     setBatterPour,
+    setMayoSqueeze,
     playPickupTool,
     playDropTool,
     playOctopusDrop,
@@ -7679,8 +7823,9 @@ butterTool.stickGroup.rotation.copy(butterRestRot);
 worldRoot.add(butterTool.stickGroup);
 
 const pitcherTool = createBatterPitcherTool(THREE, textures);
-const pitcherRestPos = new THREE.Vector3(1.94, env.counterTopY, 0.42);
-const pitcherRestRot = new THREE.Euler(0, 0.25, 0);
+// 철판 우측 주물 손잡이(x≈1.72, z≈0.03~0.47)와 절대 겹치지 않도록 우측 앞쪽 여유 공간에 거치!
+const pitcherRestPos = new THREE.Vector3(2.18, env.counterTopY, 0.72);
+const pitcherRestRot = new THREE.Euler(0, -0.58, 0);
 pitcherTool.group.position.copy(pitcherRestPos);
 pitcherTool.group.rotation.copy(pitcherRestRot);
 worldRoot.add(pitcherTool.group);
@@ -7860,8 +8005,9 @@ const aonoriMat = new THREE.MeshStandardMaterial({ color: 0x26632d, roughness: 0
 let draggedCarry = null; // { holeIdx, hole, wrapper, plated }
 
 function startDragBallFromHole(holeIdx, startWorldPos) {
+  if (draggedCarry) return;
   const hole = physics.holes[holeIdx];
-  if (!hole || hole.batter < 0.25) return;
+  if (!hole || hole.batter < 0.25 || hole.isBeingCarried) return;
   if (hole.isBurnt) {
     resetHole(hole, { keepOil: false, clearIngredientMeshes: true });
     sound.playSoftWarn();
@@ -7909,7 +8055,8 @@ function startDragBallFromHole(holeIdx, startWorldPos) {
   plated.userData.katsuoGroup = katsuoGroup;
   plated.userData.aonoriGroup = aonoriGroup;
 
-  // 원래 구멍의 타코야키는 운반 중 임시 숨김
+  // 원래 구멍의 타코야키는 운반 중 완전히 숨김 (physics.update에서 다시 켜지지 않도록 플래그 설정)
+  hole.isBeingCarried = true;
   hole.ballMesh.visible = false;
   hole.spillMesh.visible = false;
   worldRoot.add(wrapper);
@@ -7969,6 +8116,7 @@ function dropDraggedBall(dropWorldPos) {
     // 접시 바깥에 놓으면 원래 구멍으로 되돌리기
     worldRoot.remove(wrapper);
     plated.dispose();
+    hole.isBeingCarried = false;
     hole.ballMesh.visible = true;
     if (hole.spill > 0.05) hole.spillMesh.visible = true;
     sound.playDropTool();
@@ -7981,6 +8129,7 @@ function clearBoat() {
   const dockEl = document.querySelector('.bottom-dock');
   if (dockEl) dockEl.classList.remove('carry-ghost');
   if (draggedCarry) {
+    draggedCarry.hole.isBeingCarried = false;
     worldRoot.remove(draggedCarry.wrapper);
     draggedCarry.plated.dispose();
     draggedCarry = null;
@@ -8054,7 +8203,7 @@ function applyToppingAt(worldPt, hitPlatedBall) {
     // 소스 발림 속도를 아주 살짝 늦춰 2~3번 부드럽게 문지를수록 진하게 레이어링되는 손맛!
     paintSauceAtWorldPoint(targetBall, worldPt, 0.175, 0.34);
     targetBall.userData.topMeta.sauceStrokes++;
-    if (now - lastSauceSound > 130) {
+    if (now - lastSauceSound > 215) {
       sound.playSauceBrush();
       lastSauceSound = now;
     }
@@ -8073,10 +8222,6 @@ function applyToppingAt(worldPt, hitPlatedBall) {
 
     if (mayoStrokePts.length === 0 || mayoStrokePts[mayoStrokePts.length - 1].distanceTo(localPt) > 0.036) {
       mayoStrokePts.push(localPt);
-      if (now - lastSauceSound > 105) {
-        sound.playMayoSqueeze();
-        lastSauceSound = now;
-      }
       if (mayoStrokePts.length >= 2) {
         if (activeMayoMesh) {
           boatMayoRoot.remove(activeMayoMesh);
@@ -8098,7 +8243,7 @@ function applyToppingAt(worldPt, hitPlatedBall) {
     if (!targetBall) return;
     const meta = targetBall.userData.topMeta;
     const wrapper = targetBall.userData.wrapper;
-    if (meta.katsuoCount < 16 && now - lastSprinkleSound > 58) {
+    if (meta.katsuoCount < 16 && now - lastSprinkleSound > 135) {
       const bLp = wrapper.worldToLocal(worldPt.clone());
       // 한 번 뿌릴 때 2장씩 풍성하고 수북하게 올림
       const batch = Math.min(2, 16 - meta.katsuoCount);
@@ -8123,7 +8268,7 @@ function applyToppingAt(worldPt, hitPlatedBall) {
         gameState.katsuoFlakes.push(flake);
         meta.katsuoCount++;
       }
-      sound.playSprinkle();
+      sound.playSprinkle('katsuo');
       lastSprinkleSound = now;
     }
     return;
@@ -8136,7 +8281,7 @@ function applyToppingAt(worldPt, hitPlatedBall) {
     if (!targetBall) return;
     const meta = targetBall.userData.topMeta;
     const wrapper = targetBall.userData.wrapper;
-    if (meta.aonoriCount < 30 && now - lastSprinkleSound > 52) {
+    if (meta.aonoriCount < 30 && now - lastSprinkleSound > 125) {
       const bLp = wrapper.worldToLocal(worldPt.clone());
       for (let i = 0; i < 5; i++) {
         const rx = Math.max(-0.16, Math.min(0.16, bLp.x * 0.65 + (Math.random() - 0.5) * 0.16));
@@ -8148,7 +8293,7 @@ function applyToppingAt(worldPt, hitPlatedBall) {
         targetBall.userData.aonoriGroup.add(sp);
       }
       meta.aonoriCount += 5;
-      sound.playSprinkle();
+      sound.playSprinkle('aonori');
       lastSprinkleSound = now;
     }
   }
@@ -8217,7 +8362,7 @@ function addVisualIngredientToHole(hole, type) {
       piece.rotation.set(Math.random() * 0.5, Math.random() * Math.PI, Math.random() * 0.5);
       hole.ingredientGroup.add(piece);
     }
-    sound.playSprinkle();
+    sound.playSprinkle('ingredient');
   } else if (type === 'tenkasu') {
     for (let k = 0; k < 2; k++) {
       const piece = createTenkasuCluster(THREE);
@@ -8226,7 +8371,7 @@ function addVisualIngredientToHole(hole, type) {
       piece.position.set(Math.cos(a) * 0.10, 0.142, Math.sin(a) * 0.10);
       hole.ingredientGroup.add(piece);
     }
-    sound.playSprinkle();
+    sound.playSprinkle('ingredient');
   } else {
     for (let k = 0; k < 2; k++) {
       const piece = createRedGingerStrip(THREE);
@@ -8235,7 +8380,7 @@ function addVisualIngredientToHole(hole, type) {
       piece.rotation.y = Math.random() * Math.PI;
       hole.ingredientGroup.add(piece);
     }
-    sound.playSprinkle();
+    sound.playSprinkle('ingredient');
   }
   return true;
 }
@@ -8261,7 +8406,7 @@ function findHitHole(worldPt) {
 }
 
 canvas.addEventListener('pointerdown', (e) => {
-  if (gameState.phase !== 'playing') return;
+  if (gameState.phase !== 'playing' || !e.isPrimary) return;
   sound.init();
   setRay(e.clientX, e.clientY);
   toolMotion.lastClientX = e.clientX;
@@ -8390,7 +8535,7 @@ canvas.addEventListener('pointerdown', (e) => {
 
 // window 레벨로 pointermove 수신 → 타코야키 드래그 중 커서가 하단 독 위로 내려가도 추적 절대 안 끊김!
 window.addEventListener('pointermove', (e) => {
-  if (gameState.phase !== 'playing') return;
+  if (gameState.phase !== 'playing' || !e.isPrimary) return;
 
   setRay(e.clientX, e.clientY);
   // 누르지 않은 상태(호버)에서도 선택한 3D 도구가 커서(손)에 쥐어져 따라다니도록 추적!
@@ -8504,10 +8649,12 @@ function releasePointer(e) {
   toolMotion.activePourHole = null;
   sound.setButterMelt(false);
   sound.setBatterPour(false);
+  sound.setMayoSqueeze(false);
 }
 
 window.addEventListener('pointerup', releasePointer);
 window.addEventListener('pointercancel', releasePointer);
+window.addEventListener('blur', releasePointer);
 
 // ============================================================================
 // 7. 서빙 / 자유모드 100점 평가
@@ -9141,6 +9288,7 @@ function endShift() {
   sound.setSizzle(0, 0);
   sound.setButterMelt(false);
   sound.setBatterPour(false);
+  sound.setMayoSqueeze(false);
   sound.playCoinDing();
 
   let rank = '초보 사장님';
@@ -9237,11 +9385,17 @@ renderer.setAnimationLoop(() => {
     }
     sound.setBatterPour(Boolean(isPouring));
 
-    // 버터 문지르기 사운드
+    // 버터 문지르기 & 마요네즈 연속 짜기('쭈우우욱—') 사운드
     const isButtering = gameState.viewMode === 'cook' &&
                         gameState.handTool === 'butter' &&
                         toolMotion.holdingOnPan;
     sound.setButterMelt(Boolean(isButtering));
+
+    const isSqueezingMayo = gameState.viewMode === 'topping' &&
+                            gameState.topTool === 'mayo' &&
+                            toolMotion.holdingOnBoat &&
+                            mayoStrokePts.length >= 1;
+    sound.setMayoSqueeze(Boolean(isSqueezingMayo));
 
     // 8구 표면 열전도 물리 업데이트 (바닥에 닿은 면만 천천히 익음!)
     physics.update(dt, gameState.heatLevel);
