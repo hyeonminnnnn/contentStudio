@@ -6562,110 +6562,93 @@ function createSoundEngine() {
   }
 
   /**
-   * 토핑 뿌리기 (지지직 화이트노이즈 제거 → 경쾌하고 깔끔한 '챡! 챡!' / '챡- 사락')
+   * 토핑 뿌리기 (오실레이터 '띢'·화이트노이즈 '지지직' 완전 제거 → 순수 폴리의 경쾌한 '챡! 챡!' / '사챡!')
    * @param {'katsuo'|'aonori'|'ingredient'} [kind='aonori']
    */
   function playSprinkle(kind = 'aonori') {
     if (!canPlayOneShot()) return;
     const now = ctx.currentTime;
-    const pm = pickPitchMult(`sprinkle_${kind}`, 0.08);
+    const pm = pickPitchMult(`sprinkle_${kind}`, 0.07);
 
     if (kind === 'katsuo') {
-      // 가쓰오부시: 얇고 바삭한 가다랑어포를 손끝으로 툭툭 털어 올리는 '챡- 사락'
-      const flick = ctx.createOscillator();
-      flick.type = 'triangle';
-      flick.frequency.setValueAtTime(920 * pm, now);
-      flick.frequency.exponentialRampToValueAtTime(340 * pm, now + 0.018);
-      const fg = ctx.createGain();
-      fg.gain.setValueAtTime(0.0001, now);
-      fg.gain.linearRampToValueAtTime(varyGain(0.055), now + 0.002);
-      fg.gain.exponentialRampToValueAtTime(0.0001, now + 0.022);
-      flick.connect(fg).connect(fxBus);
-      flick.start(now);
-      flick.stop(now + 0.026);
-
-      // 얇은 종이결처럼 가벼운 2연타 챡-사락
+      // 가쓰오부시: 얇고 바삭한 포가 흩뿌려지는 경쾌한 종이결 '사챡!' (무음정 쉐이핑 노이즈)
       triggerNoiseBurst({
         buffer: pinkBuf,
-        startTime: now + 0.003,
-        duration: 0.024,
+        startTime: now,
+        duration: 0.052,
         filterType: 'bandpass',
-        freqStart: 2700 * pm,
-        freqEnd: 1750 * pm,
-        q: 1.7,
-        peakGain: varyGain(0.068),
-        attack: 0.002,
+        freqStart: 2500 * pm,
+        freqEnd: 1550 * pm,
+        q: 0.72,
+        peakGain: varyGain(0.135),
+        attack: 0.003,
       });
       triggerNoiseBurst({
-        buffer: pinkBuf,
-        startTime: now + 0.026,
-        duration: 0.018,
-        filterType: 'bandpass',
-        freqStart: 3600 * pm,
-        freqEnd: 2400 * pm,
-        q: 2.0,
-        peakGain: varyGain(0.036),
-        attack: 0.002,
+        buffer: whiteBuf,
+        startTime: now + 0.004,
+        duration: 0.036,
+        filterType: 'highpass',
+        freqStart: 3900 * pm,
+        q: 0.7,
+        peakGain: varyGain(0.048),
+        attack: 0.004,
       });
       return;
     }
 
     if (kind === 'ingredient') {
-      // 다진 파/텐카스/생강: 신선한 속재료가 반죽에 톡 떨어지는 가벼운 터치음
-      const osc = ctx.createOscillator();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(560 * pm, now);
-      osc.frequency.exponentialRampToValueAtTime(270 * pm, now + 0.024);
-      const g = ctx.createGain();
-      g.gain.setValueAtTime(0.0001, now);
-      g.gain.linearRampToValueAtTime(varyGain(0.075), now + 0.002);
-      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.028);
-      osc.connect(g).connect(fxBus);
-      osc.start(now);
-      osc.stop(now + 0.032);
-
+      // 다진 파/텐카스/생강: 반죽 위에 가볍게 떨어지는 순수 무음정 '톡- 사삭'
+      triggerNoiseBurst({
+        buffer: brownBuf,
+        startTime: now,
+        duration: 0.028,
+        filterType: 'lowpass',
+        freqStart: 780 * pm,
+        q: 0.7,
+        peakGain: varyGain(0.095),
+        attack: 0.002,
+      });
       triggerNoiseBurst({
         buffer: pinkBuf,
-        startTime: now + 0.005,
-        duration: 0.02,
+        startTime: now + 0.003,
+        duration: 0.03,
         filterType: 'bandpass',
-        freqStart: 2300 * pm,
-        freqEnd: 1600 * pm,
-        q: 1.5,
-        peakGain: varyGain(0.042),
+        freqStart: 2100 * pm,
+        freqEnd: 1400 * pm,
+        q: 0.8,
+        peakGain: varyGain(0.068),
         attack: 0.002,
       });
       return;
     }
 
-    // 파래가루(aonori): 작은 가루통을 흔들어 뿌리는 경쾌하고 또렷한 '챡!'
-    const tap = ctx.createOscillator();
-    tap.type = 'triangle';
-    tap.frequency.setValueAtTime(1180 * pm, now);
-    tap.frequency.exponentialRampToValueAtTime(480 * pm, now + 0.015);
-    const tg = ctx.createGain();
-    tg.gain.setValueAtTime(0.0001, now);
-    tg.gain.linearRampToValueAtTime(varyGain(0.068), now + 0.0015);
-    tg.gain.exponentialRampToValueAtTime(0.0001, now + 0.018);
-    tap.connect(tg).connect(fxBus);
-    tap.start(now);
-    tap.stop(now + 0.022);
-
+    // 파래가루(aonori): 빠르고 깔끔하게 끊어지는 경쾌한 쉐이커 '챡!' (오실레이터 0%)
     triggerNoiseBurst({
       buffer: pinkBuf,
-      startTime: now + 0.002,
-      duration: 0.017,
+      startTime: now,
+      duration: 0.034,
       filterType: 'highpass',
-      freqStart: 3200 * pm,
-      q: 1.2,
-      peakGain: varyGain(0.052),
-      attack: 0.0015,
+      freqStart: 1950 * pm,
+      q: 0.7,
+      peakGain: varyGain(0.135),
+      attack: 0.002,
+    });
+    triggerNoiseBurst({
+      buffer: whiteBuf,
+      startTime: now + 0.001,
+      duration: 0.026,
+      filterType: 'bandpass',
+      freqStart: 5000 * pm,
+      freqEnd: 3500 * pm,
+      q: 0.75,
+      peakGain: varyGain(0.062),
+      attack: 0.002,
     });
   }
 
   /**
-   * 송곳(픽)으로 타코야키 굴리기 (금속 픽 긁힘 + 바삭한 껍질 회전)
-   * @param {number} roundness 0~1 (둥글고 바삭해질수록 소리가 맑고 경쾌해짐)
+   * 꼬치로 타코야키 뒤집기 (오실레이터 '삑삑'·고공명 휘슬 완전 제거 → 실제 철판의 '툭- 사삭- 치익')
+   * @param {number} roundness 0~1 (둥글고 바삭해질수록 껍질 스침이 더 바삭해짐)
    */
   function playPickRoll(roundness = 0.5) {
     if (!canPlayOneShot()) return;
@@ -6673,45 +6656,42 @@ function createSoundEngine() {
     const r = clamp(Number(roundness) || 0, 0, 1);
     const pm = pickPitchMult('pickRoll', 0.07);
 
-    // 1) 금속 송곳이 주물 홈을 스치는 미세 스크래치
+    // 1) 타코야키가 주물 홈 안에서 굴러 닿는 둔탁하고 따뜻한 저역 '툭' (무음정)
     triggerNoiseBurst({
-      buffer: whiteBuf,
+      buffer: brownBuf,
       startTime: now,
-      duration: 0.075,
+      duration: 0.038,
+      filterType: 'lowpass',
+      freqStart: 500 * pm,
+      freqEnd: 320 * pm,
+      q: 0.65,
+      peakGain: varyGain(0.095),
+      attack: 0.003,
+    });
+
+    // 2) 노릇한 껍질이 팬 벽면을 스치며 돌아가는 부드러운 '사삭' (낮은 Q로 휘슬 원천 차단)
+    triggerNoiseBurst({
+      buffer: pinkBuf,
+      startTime: now + 0.008,
+      duration: 0.068,
       filterType: 'bandpass',
-      freqStart: (2700 + r * 1450) * pm,
-      freqEnd: (3400 + r * 1600) * pm,
-      q: 5.5,
-      peakGain: varyGain(0.052),
+      freqStart: (1250 + r * 550) * pm,
+      freqEnd: (850 + r * 350) * pm,
+      q: 0.85,
+      peakGain: varyGain(0.062 + r * 0.028),
       attack: 0.006,
     });
 
-    // 2) 은은한 금속 팁 공명
-    const metalOsc = ctx.createOscillator();
-    metalOsc.type = 'triangle';
-    metalOsc.frequency.setValueAtTime((1750 + r * 650) * pm, now);
-    metalOsc.frequency.exponentialRampToValueAtTime((2250 + r * 720) * pm, now + 0.042);
-
-    const metalGain = ctx.createGain();
-    metalGain.gain.setValueAtTime(0.0001, now);
-    metalGain.gain.linearRampToValueAtTime(varyGain(0.028 + r * 0.014), now + 0.005);
-    metalGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.05);
-
-    metalOsc.connect(metalGain).connect(fxBus);
-    metalOsc.start(now);
-    metalOsc.stop(now + 0.055);
-
-    // 3) 바삭한 겉면이 뒤집히는 질감 (둥글수록 더 또렷하고 바삭함)
+    // 3) 새 면이 뜨거운 기름 철판에 닿으며 살짝 올라오는 은은한 '치익' 지글 반응
     triggerNoiseBurst({
-      buffer: pinkBuf,
-      startTime: now + 0.018,
-      duration: 0.065,
-      filterType: 'bandpass',
-      freqStart: (1450 + r * 1100) * pm,
-      freqEnd: (1100 + r * 800) * pm,
-      q: 1.5,
-      peakGain: varyGain(0.075 + r * 0.03),
-      attack: 0.005,
+      buffer: crackleBuf,
+      startTime: now + 0.016,
+      duration: 0.095,
+      filterType: 'highpass',
+      freqStart: 3500 * pm,
+      q: 0.7,
+      peakGain: varyGain(0.036),
+      attack: 0.014,
     });
   }
 
@@ -8243,7 +8223,7 @@ function applyToppingAt(worldPt, hitPlatedBall) {
     if (!targetBall) return;
     const meta = targetBall.userData.topMeta;
     const wrapper = targetBall.userData.wrapper;
-    if (meta.katsuoCount < 16 && now - lastSprinkleSound > 135) {
+    if (meta.katsuoCount < 16 && now - lastSprinkleSound > 185) {
       const bLp = wrapper.worldToLocal(worldPt.clone());
       // 한 번 뿌릴 때 2장씩 풍성하고 수북하게 올림
       const batch = Math.min(2, 16 - meta.katsuoCount);
@@ -8281,7 +8261,7 @@ function applyToppingAt(worldPt, hitPlatedBall) {
     if (!targetBall) return;
     const meta = targetBall.userData.topMeta;
     const wrapper = targetBall.userData.wrapper;
-    if (meta.aonoriCount < 30 && now - lastSprinkleSound > 125) {
+    if (meta.aonoriCount < 30 && now - lastSprinkleSound > 175) {
       const bLp = wrapper.worldToLocal(worldPt.clone());
       for (let i = 0; i < 5; i++) {
         const rx = Math.max(-0.16, Math.min(0.16, bLp.x * 0.65 + (Math.random() - 0.5) * 0.16));
