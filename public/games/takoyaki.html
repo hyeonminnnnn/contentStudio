@@ -1,0 +1,3365 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>겨울 밤 타코야키 트럭 — 3D 실감 쿠킹</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
+  <style>
+    :root {
+      --cream: #fffcf5;
+      --cream-soft: #f6eedf;
+      --ink: #241b15;
+      --ink-soft: #6e5c4e;
+      --coral: #e55934;
+      --coral-dark: #c44221;
+      --amber: #f3b33d;
+      --mint: #2f9b64;
+      --steel: #dce2e8;
+      --steel-dark: #9ba5b0;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: #1b2238;
+      font-family: "Pretendard", -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--ink);
+      touch-action: none;
+    }
+
+    #game-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    #game-canvas:active {
+      cursor: grabbing;
+    }
+
+    /* 공통 스티커 카드 UI (piko2game 스타일: 밝은 크림 + 잉크 테두리 + 하드 그림자) */
+    .sticker {
+      background: var(--cream);
+      border: 2px solid var(--ink);
+      border-radius: 14px;
+      box-shadow: 0 3px 0 var(--ink);
+      color: var(--ink);
+    }
+
+    /* 상단 바 */
+    .top-bar {
+      position: fixed;
+      top: calc(10px + var(--safe-top));
+      left: 10px;
+      right: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    .top-cluster {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      pointer-events: auto;
+      flex-wrap: wrap;
+    }
+
+    .stat-pill {
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-pill.urgent {
+      background: #ffe9e6;
+      color: #b8291d;
+    }
+
+    .stat-pill svg {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+    }
+
+    .mini-btn {
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: transform 0.08s ease;
+    }
+
+    .mini-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 var(--ink);
+    }
+
+    .mini-btn.icon-only {
+      width: 34px;
+      height: 32px;
+      padding: 0;
+      justify-content: center;
+    }
+
+    /* 상단 중앙 상황별 가이드 / 손님 주문 말풍선 */
+    .center-banner {
+      position: fixed;
+      top: calc(50px + var(--safe-top));
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(330px, calc(100vw - 20px));
+      z-index: 20;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .order-bubble {
+      width: 100%;
+      padding: 8px 11px;
+      position: relative;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .order-bubble.hidden {
+      display: none;
+    }
+
+    .order-bubble::after {
+      content: "";
+      position: absolute;
+      bottom: -8px;
+      left: 50%;
+      transform: translateX(-50%) rotate(45deg);
+      width: 12px;
+      height: 12px;
+      background: var(--cream);
+      border-right: 2px solid var(--ink);
+      border-bottom: 2px solid var(--ink);
+    }
+
+    .order-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 5px;
+    }
+
+    .order-who {
+      font-size: 12.5px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .count-tag {
+      background: var(--ink);
+      color: #ffe285;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+
+    .queue-info {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink-soft);
+    }
+
+    .patience-bar {
+      width: 100%;
+      height: 5px;
+      background: #e9dfd0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 6px;
+    }
+
+    .patience-fill {
+      height: 100%;
+      width: 100%;
+      background: var(--mint);
+      transition: width 0.15s linear, background-color 0.25s ease;
+    }
+
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .chip {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1.5px solid #c9bba7;
+      background: var(--cream-soft);
+      color: var(--ink);
+    }
+
+    .chip.avoid {
+      background: #ffece9;
+      border-color: #d97b70;
+      color: #ad2d22;
+      text-decoration: line-through;
+    }
+
+    .guide-pill {
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      background: #fff9e6;
+      text-align: center;
+      max-width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* 토스트 및 플로팅 텍스트 */
+    #toast {
+      position: fixed;
+      top: calc(152px + var(--safe-top));
+      left: 50%;
+      transform: translateX(-50%) translateY(-6px);
+      background: var(--ink);
+      color: #fff8eb;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      z-index: 35;
+      white-space: nowrap;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    #float-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 28;
+      overflow: hidden;
+    }
+
+    .float-pop {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 800;
+      white-space: nowrap;
+      border: 2px solid var(--ink);
+      box-shadow: 0 2px 0 var(--ink);
+      animation: floatUp 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .float-pop.good {
+      background: #fff3c4;
+      color: #241b15;
+    }
+
+    .float-pop.bad {
+      background: #ffe1de;
+      color: #9e2219;
+    }
+
+    @keyframes floatUp {
+      0% { opacity: 0; transform: translate(-50%, -15%) scale(0.85); }
+      18% { opacity: 1; transform: translate(-50%, -55%) scale(1.06); }
+      100% { opacity: 0; transform: translate(-50%, -155%) scale(0.98); }
+    }
+
+    /* 하단 작업 독 (실제 스텐 재료 밧트 + 도구 + 좌/우 가스 밸브) */
+    .bottom-dock {
+      position: fixed;
+      left: 50%;
+      bottom: calc(8px + var(--safe-bottom));
+      transform: translateX(-50%);
+      width: min(500px, calc(100vw - 12px));
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      z-index: 25;
+      pointer-events: none;
+    }
+
+    /* 좌/우 독립 화력 + 접시 토핑 이동 바 */
+    .sub-strip {
+      pointer-events: auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .zone-heat-wrap {
+      display: flex;
+      gap: 5px;
+      flex: 1;
+    }
+
+    .zone-box {
+      flex: 1;
+      padding: 4px 6px;
+      border-radius: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .zone-label {
+      font-size: 10.5px;
+      font-weight: 800;
+      color: var(--ink-soft);
+      white-space: nowrap;
+    }
+
+    .heat-pills {
+      display: flex;
+      gap: 2px;
+    }
+
+    .heat-btn {
+      border: 1.5px solid var(--ink);
+      background: var(--cream-soft);
+      color: var(--ink);
+      border-radius: 7px;
+      padding: 3px 5px;
+      font-size: 10.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .heat-btn.active[data-heat="0"] { background: #dbeeff; color: #19538f; }
+    .heat-btn.active[data-heat="1"] { background: #ffe2a8; color: #8c4c08; }
+    .heat-btn.active[data-heat="2"] { background: #ffc7bd; color: #a82514; }
+
+    .phase-switch-btn {
+      padding: 6px 12px;
+      border-radius: 11px;
+      background: var(--coral);
+      color: #fff;
+      border: 2px solid var(--ink);
+      box-shadow: 0 3px 0 var(--ink);
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.08s ease;
+    }
+
+    .phase-switch-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 var(--ink);
+    }
+
+    .phase-switch-btn:disabled {
+      background: #c8bfb2;
+      color: #6d6359;
+      cursor: not-allowed;
+    }
+
+    /* 스텐 재료 밧트 + 조리 도구 트레이 (붕어빵 레퍼런스 감성) */
+    .cook-tray {
+      pointer-events: auto;
+      background: linear-gradient(180deg, #e7edf2 0%, #cdd6df 100%);
+      border: 2px solid var(--ink);
+      border-radius: 15px;
+      box-shadow: 0 4px 0 var(--ink);
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .tool-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+    }
+
+    .action-tile {
+      background: var(--cream);
+      border: 2px solid var(--ink);
+      border-radius: 10px;
+      padding: 5px 4px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--ink);
+      box-shadow: 0 2px 0 var(--ink);
+      transition: transform 0.08s ease, background 0.12s ease;
+    }
+
+    .action-tile:active {
+      transform: translateY(1.5px);
+      box-shadow: 0 0.5px 0 var(--ink);
+    }
+
+    .action-tile.active {
+      background: #ffe184;
+    }
+
+    .action-tile svg {
+      width: 17px;
+      height: 17px;
+      flex-shrink: 0;
+    }
+
+    /* 4칸 스텐 밧트 속재료 (문어 / 다진 파 / 텐카스 / 홍생강) */
+    .vat-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+    }
+
+    .vat-btn {
+      position: relative;
+      height: 46px;
+      border-radius: 9px;
+      border: 2px solid #596573;
+      box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.22);
+      cursor: pointer;
+      overflow: hidden;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 3px;
+      transition: transform 0.08s ease, border-color 0.12s ease;
+    }
+
+    .vat-btn.active {
+      border: 2.5px solid var(--coral);
+      box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.18), 0 0 0 2px #ffe184;
+      transform: translateY(-2px);
+    }
+
+    .vat-fill {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .vat-label {
+      position: relative;
+      z-index: 2;
+      background: rgba(255, 252, 245, 0.92);
+      border: 1.5px solid var(--ink);
+      border-radius: 999px;
+      padding: 1px 7px;
+      font-size: 10.5px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    /* 토핑 클로즈업 전용 독 */
+    .topping-dock {
+      pointer-events: auto;
+      padding: 7px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .topping-dock.hidden,
+    .cook-controls.hidden {
+      display: none;
+    }
+
+    .top-tool-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+    }
+
+    .top-tool-btn {
+      background: var(--cream-soft);
+      border: 2px solid var(--ink);
+      border-radius: 10px;
+      padding: 7px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--ink);
+      cursor: pointer;
+      box-shadow: 0 2px 0 var(--ink);
+    }
+
+    .top-tool-btn.active {
+      background: #ffe184;
+    }
+
+    .top-swatch {
+      width: 18px;
+      height: 10px;
+      border-radius: 999px;
+      border: 1.5px solid var(--ink);
+    }
+
+    .top-actions-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .back-btn {
+      flex: 0.8;
+      background: var(--cream-soft);
+      border: 2px solid var(--ink);
+      border-radius: 11px;
+      padding: 10px 8px;
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--ink);
+      cursor: pointer;
+      box-shadow: 0 3px 0 var(--ink);
+    }
+
+    .serve-main-btn {
+      flex: 1.4;
+      background: var(--coral);
+      border: 2px solid var(--ink);
+      border-radius: 11px;
+      padding: 10px 12px;
+      font-size: 13.5px;
+      font-weight: 800;
+      color: #fff;
+      cursor: pointer;
+      box-shadow: 0 3px 0 var(--ink);
+    }
+
+    .serve-main-btn:disabled {
+      background: #c7bdb0;
+      color: #665d54;
+      cursor: not-allowed;
+    }
+
+    /* 모달 오버레이 (타이틀 / 영수증 / 자유모드 평가) */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 24, 38, 0.56);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      display: grid;
+      place-items: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .modal-card {
+      width: min(370px, 100%);
+      padding: 22px 18px 18px;
+      text-align: center;
+    }
+
+    .badge-chip {
+      display: inline-block;
+      background: var(--ink);
+      color: #ffe285;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+
+    .modal-card h1 {
+      margin: 0 0 6px;
+      font-size: 25px;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+    }
+
+    .modal-sub {
+      margin: 0 0 14px;
+      font-size: 13px;
+      line-height: 1.48;
+      color: var(--ink-soft);
+      font-weight: 600;
+    }
+
+    .step-box {
+      text-align: left;
+      background: var(--cream-soft);
+      border: 1.5px solid #d5c8b4;
+      border-radius: 12px;
+      padding: 11px 12px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.4;
+    }
+
+    .step-line {
+      display: flex;
+      gap: 7px;
+      align-items: flex-start;
+    }
+
+    .step-num {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--ink);
+      color: #ffe285;
+      font-size: 10.5px;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .mode-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .cta-btn {
+      width: 100%;
+      border: 2px solid var(--ink);
+      border-radius: 12px;
+      padding: 12px 10px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 3px 0 var(--ink);
+      transition: transform 0.08s ease;
+    }
+
+    .cta-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 var(--ink);
+    }
+
+    .cta-btn.primary {
+      background: var(--coral);
+      color: #fff;
+    }
+
+    .cta-btn.secondary {
+      background: #ffe184;
+      color: var(--ink);
+    }
+
+    .cta-sub {
+      display: block;
+      font-size: 10.5px;
+      font-weight: 700;
+      opacity: 0.9;
+      margin-top: 2px;
+    }
+
+    /* 열전사 영수증 마감 정산서 */
+    .receipt {
+      width: min(345px, 100%);
+      background: #fffdf8;
+      border: 2px solid var(--ink);
+      box-shadow: 0 6px 0 var(--ink);
+      border-radius: 14px;
+      padding: 20px 18px 16px;
+      text-align: center;
+    }
+
+    .receipt-head {
+      border-bottom: 2px dashed #cbbda8;
+      padding-bottom: 11px;
+      margin-bottom: 11px;
+    }
+
+    .receipt-shop {
+      font-size: 18px;
+      font-weight: 900;
+    }
+
+    .receipt-rank {
+      display: inline-block;
+      margin-top: 7px;
+      background: #ffe184;
+      border: 1.5px solid var(--ink);
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .receipt-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 13px;
+      border-bottom: 2px dashed #cbbda8;
+      padding-bottom: 11px;
+      margin-bottom: 11px;
+    }
+
+    .r-row {
+      display: flex;
+      justify-content: space-between;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .r-row span:first-child { color: var(--ink-soft); font-weight: 600; }
+    .r-row span:last-child { font-weight: 800; }
+
+    .receipt-total {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 14px;
+    }
+
+    .receipt-total-val {
+      font-size: 24px;
+      font-weight: 900;
+      color: var(--coral-dark);
+    }
+
+    .footer-links {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1.5px dashed #d6cab8;
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 11.5px;
+    }
+
+    .link-pill {
+      text-decoration: none;
+      color: var(--ink);
+      font-weight: 800;
+      padding: 5px 9px;
+      border-radius: 9px;
+      border: 1.5px solid var(--ink);
+      background: var(--cream-soft);
+    }
+
+    .link-pill.coffee {
+      background: #ffe89e;
+    }
+
+    @media (max-width: 375px) {
+      .action-tile { font-size: 10.5px; gap: 3px; }
+      .action-tile svg { width: 14px; height: 14px; }
+      .zone-label { font-size: 9.5px; }
+      .heat-btn { padding: 3px 4px; font-size: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- 상단 HUD -->
+  <header class="top-bar">
+    <div class="top-cluster">
+      <div class="sticker stat-pill" id="hud-time-pill">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        <span id="time-val">05:00</span>
+      </div>
+      <div class="sticker stat-pill" id="hud-money-pill">
+        <svg viewBox="0 0 24 24" fill="#f3b33d" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9 12h6M12 9v6" stroke-linecap="round"/></svg>
+        <span id="money-val">0원</span>
+      </div>
+    </div>
+    <div class="top-cluster">
+      <button class="sticker mini-btn" id="btn-finish-early">영업 마감</button>
+      <button class="sticker mini-btn icon-only" id="btn-mute" aria-label="소리 켜기/끄기">
+        <svg id="icon-sound-on" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a9.5 9.5 0 0 1 0 14"/></svg>
+        <svg id="icon-sound-off" style="display:none" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M22 9l-6 6M16 9l6 6"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- 상단 중앙 손님 주문 / 상황 가이드 -->
+  <section class="center-banner">
+    <div class="sticker order-bubble hidden" id="order-bubble">
+      <div class="order-top">
+        <div class="order-who">
+          <span id="order-guest-name">손님</span>
+          <span class="count-tag" id="order-count">6알</span>
+        </div>
+        <span class="queue-info" id="order-queue-info">대기 0명</span>
+      </div>
+      <div class="patience-bar"><div class="patience-fill" id="patience-fill"></div></div>
+      <div class="chip-row" id="order-chips"></div>
+    </div>
+    <div class="sticker guide-pill" id="guide-pill">기름솔로 철판에 기름을 쓱쓱 칠해보세요</div>
+  </section>
+
+  <div id="toast"></div>
+  <div id="float-layer"></div>
+
+  <!-- 하단 조작 영역 -->
+  <div class="bottom-dock">
+    <!-- 1) 굽기 모드 조작부 -->
+    <div class="cook-controls" id="cook-controls">
+      <div class="sub-strip">
+        <div class="zone-heat-wrap">
+          <div class="sticker zone-box">
+            <span class="zone-label">왼쪽 8구</span>
+            <div class="heat-pills" data-zone="0">
+              <button class="heat-btn" data-zone="0" data-heat="0">보온</button>
+              <button class="heat-btn active" data-zone="0" data-heat="1">중</button>
+              <button class="heat-btn" data-zone="0" data-heat="2">강</button>
+            </div>
+          </div>
+          <div class="sticker zone-box">
+            <span class="zone-label">오른쪽 8구</span>
+            <div class="heat-pills" data-zone="1">
+              <button class="heat-btn" data-zone="1" data-heat="0">보온</button>
+              <button class="heat-btn active" data-zone="1" data-heat="1">중</button>
+              <button class="heat-btn" data-zone="1" data-heat="2">강</button>
+            </div>
+          </div>
+        </div>
+        <button class="phase-switch-btn" id="btn-go-topping" disabled>토핑하기 (0알)</button>
+      </div>
+
+      <div class="cook-tray" style="margin-top:6px;">
+        <!-- 메인 도구 4종: 기름솔 / 반죽 / 꼬치 굴리기 / 접시 담기 -->
+        <div class="tool-row">
+          <button class="action-tile active" data-tool="oil" id="btn-tool-oil">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M7 14l10-10 3 3-10 10H7v-3z"/><path d="M5 19c1.5-2 3.5-2 5 0" stroke="#d99a1e"/></svg>
+            <span>기름칠</span>
+          </button>
+          <button class="action-tile" data-tool="batter" id="btn-tool-batter">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 8h11l2 10H7L5 8z" fill="#f7e8c1"/><path d="M16 10h3a2 2 0 0 1 0 4h-2"/><path d="M5 8L3 6"/></svg>
+            <span>반죽</span>
+          </button>
+          <button class="action-tile" data-tool="roll" id="btn-tool-roll">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 20L19 5"/><path d="M13 6a5 5 0 0 1 5 5" stroke="#d96b27"/></svg>
+            <span>굴리기</span>
+          </button>
+          <button class="action-tile" data-tool="plate" id="btn-tool-plate">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 15l3 4h12l3-4H3z" fill="#e6c897"/><circle cx="9.5" cy="12" r="2.6" fill="#c9722a"/><circle cx="14.8" cy="12" r="2.6" fill="#c9722a"/></svg>
+            <span>접시담기</span>
+          </button>
+        </div>
+
+        <!-- 실제 스텐 밧트 느낌의 속재료 4칸 -->
+        <div class="vat-row">
+          <button class="vat-btn" data-tool="octopus" id="btn-tool-octopus">
+            <div class="vat-fill" style="background:radial-gradient(circle at 28% 35%,#e05a50 0 9px,transparent 10px),radial-gradient(circle at 65% 40%,#f3cfc8 0 8px,transparent 9px),radial-gradient(circle at 46% 62%,#cf483e 0 10px,transparent 11px),radial-gradient(circle at 80% 65%,#e2665b 0 8px,transparent 9px),#b83b32;"></div>
+            <span class="vat-label">문어</span>
+          </button>
+          <button class="vat-btn" data-tool="negi" id="btn-tool-negi">
+            <div class="vat-fill" style="background:radial-gradient(circle at 25% 35%,#58b85b 0 6px,transparent 7px),radial-gradient(circle at 55% 30%,#388a3c 0 7px,transparent 8px),radial-gradient(circle at 75% 55%,#76cf72 0 6px,transparent 7px),radial-gradient(circle at 40% 62%,#2d7332 0 7px,transparent 8px),#245e29;"></div>
+            <span class="vat-label">다진 파</span>
+          </button>
+          <button class="vat-btn" data-tool="tenkasu" id="btn-tool-tenkasu">
+            <div class="vat-fill" style="background:radial-gradient(circle at 26% 35%,#f7dc88 0 6px,transparent 7px),radial-gradient(circle at 58% 32%,#e5bc5b 0 7px,transparent 8px),radial-gradient(circle at 76% 60%,#fae39b 0 6px,transparent 7px),radial-gradient(circle at 38% 60%,#d8a745 0 7px,transparent 8px),#c79438;"></div>
+            <span class="vat-label">텐카스</span>
+          </button>
+          <button class="vat-btn" data-tool="ginger" id="btn-tool-ginger">
+            <div class="vat-fill" style="background:linear-gradient(25deg,#d93b48 18%,transparent 18%,transparent 48%,#eb5b67 48%,#eb5b67 66%,transparent 66%),linear-gradient(-35deg,#c92c39 22%,transparent 22%,transparent 58%,#f06e79 58%,#f06e79 75%,transparent 75%),#a8202c;"></div>
+            <span class="vat-label">홍생강</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2) 토핑 클로즈업 모드 조작부 -->
+    <div class="sticker topping-dock hidden" id="topping-dock">
+      <div class="top-tool-grid">
+        <button class="top-tool-btn active" data-toptool="sauce" id="btn-top-sauce">
+          <span class="top-swatch" style="background:#471b0b;"></span>
+          <span>소스 붓질</span>
+        </button>
+        <button class="top-tool-btn" data-toptool="mayo" id="btn-top-mayo">
+          <span class="top-swatch" style="background:#fff6dc;"></span>
+          <span>마요 짜기</span>
+        </button>
+        <button class="top-tool-btn" data-toptool="katsuo" id="btn-top-katsuo">
+          <span class="top-swatch" style="background:#d49e72;"></span>
+          <span>가쓰오</span>
+        </button>
+        <button class="top-tool-btn" data-toptool="aonori" id="btn-top-aonori">
+          <span class="top-swatch" style="background:#2d7336;"></span>
+          <span>파래가루</span>
+        </button>
+      </div>
+      <div class="top-actions-row">
+        <button class="back-btn" id="btn-back-cook">← 철판으로</button>
+        <button class="back-btn" id="btn-clear-tray" style="flex:0.45;">비우기</button>
+        <button class="serve-main-btn" id="btn-serve">손님께 건네기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 타이틀 오버레이 -->
+  <div class="overlay" id="start-overlay">
+    <div class="sticker modal-card">
+      <span class="badge-chip">AI SYNC · WINTER FOODTRUCK</span>
+      <h1>겨울 밤 타코야키 트럭</h1>
+      <p class="modal-sub">눈 내리는 야시장에서 16구 철판에 직접 기름칠하고,<br />반죽 붓고 굴려 소스·마요까지 손으로 발라 파세요!</p>
+      <div class="step-box">
+        <div class="step-line"><span class="step-num">1</span><span><strong>기름칠 → 반죽 붓기 → 속재료</strong>(문어 필수, 파·텐카스·생강 추가!)</span></div>
+        <div class="step-line"><span class="step-num">2</span><span><strong>꼬치로 여러 번 쓱쓱 굴릴수록</strong> 찌그러진 반죽이 동그랗게 변해요</span></div>
+        <div class="step-line"><span class="step-num">3</span><span>다 구운 쪽은 <strong>보온</strong>으로 내리고, <strong>6알·8알 담아 직접 토핑 칠해 서빙!</strong></span></div>
+      </div>
+      <div class="mode-grid">
+        <button class="cta-btn primary" id="btn-start-shift">
+          5분 영업 시작
+          <span class="cta-sub">손님 대기줄 · 영수증 정산</span>
+        </button>
+        <button class="cta-btn secondary" id="btn-start-free">
+          자유 만들기
+          <span class="cta-sub">시간 무제한 · 100점 평가</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 마감 영수증 / 자유 모드 평가 모달 -->
+  <div class="overlay hidden" id="end-overlay">
+    <div class="receipt">
+      <div class="receipt-head">
+        <div class="receipt-shop" id="rc-title">AI SYNC 타코야키 트럭</div>
+        <div class="receipt-rank" id="rc-rank">줄 서는 야시장 맛집</div>
+      </div>
+      <div class="receipt-rows" id="rc-rows"></div>
+      <div class="receipt-total">
+        <span style="font-size:14px;font-weight:800;" id="rc-total-label">오늘 총 매출</span>
+        <span class="receipt-total-val" id="rc-total-val">0원</span>
+      </div>
+      <div class="mode-grid" style="margin-bottom:0;">
+        <button class="cta-btn primary" id="btn-replay-shift">5분 다시 영업</button>
+        <button class="cta-btn secondary" id="btn-replay-free">자유 만들기</button>
+      </div>
+      <div class="footer-links">
+        <a class="link-pill" href="https://instagram.com/ai.sync.kr" target="_blank" rel="noopener noreferrer">@ai.sync.kr</a>
+        <a class="link-pill coffee" href="#coffee" id="btn-coffee">개발자에게 커피 사주기</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Three.js r187 CDN Import Map (threejs-scene-setup 스킬 표준) -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+    }
+  }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+    // =========================================================================
+    // 1. 게임 상수 & 순수 상태 객체 (threejs-scene-setup 규칙: 상태와 메시 분리)
+    // =========================================================================
+    const SHIFT_SECONDS = 300; // 5분 야시장 영업
+    const HEAT_CONF = [
+      { name: '보온', rate: 0.08, maxCook: 1.04, flame: 0.32, color: 0x5ab8ff }, // 보온은 타지 않고 따뜻하게 유지
+      { name: '중불', rate: 1.0,  maxCook: 1.60, flame: 0.72, color: 0x3b9eff },
+      { name: '강불', rate: 1.62, maxCook: 1.60, flame: 1.00, color: 0x60b6ff },
+    ];
+
+    const TOPPING_NAMES = {
+      sauce: '소스',
+      mayo: '마요',
+      katsuo: '가쓰오',
+      aonori: '파래',
+    };
+
+    const GUEST_PRESETS = [
+      { name: '퇴근길 직장인', coat: 0x4b6587, scarf: 0xe38b83, hat: 'beanie', hatCol: 0xd96b43 },
+      { name: '겨울 산책 손님', coat: 0xc97b84, scarf: 0xf6e6c2, hat: 'beret', hatCol: 0x8c3543 },
+      { name: '동네 단골 학생', coat: 0x4e7a65, scarf: 0xf2c166, hat: 'earmuff', hatCol: 0xf5efe6 },
+      { name: '야식 찾으러 온 손님', coat: 0x6b5b7b, scarf: 0xe5a95e, hat: 'beanie', hatCol: 0x3b4d63 },
+      { name: '눈 구경 여행객', coat: 0xc7924e, scarf: 0x445d78, hat: 'earmuff', hatCol: 0xd96b6b },
+    ];
+
+    function createEmptyHole(i) {
+      const col = i % 4;
+      return {
+        index: i,
+        zone: col < 2 ? 0 : 1, // 왼쪽 8구(0) / 오른쪽 8구(1)
+        oil: 0,                // 0..1 기름칠 정도
+        batter: 0,             // 0..1 반죽 충전량
+        spill: 0,              // 0..1 구멍 바깥으로 넘친 반죽
+        octopus: false,
+        negi: 0,               // 0..3
+        tenkasu: 0,            // 0..3
+        ginger: 0,             // 0..3
+        cook: 0,               // 0..1.5 (0.28+ 굴리기 시작, 0.80~1.12 완벽 노릇, 1.28+ 탄 상태)
+        roundness: 0,          // 0..1 (꼬치로 굴릴수록 찌그러진 덩어리 → 동그란 구!)
+        turnCount: 0,          // 누적 굴린 횟수
+        burnt: false,
+        rotX: 0,
+        rotZ: 0,
+        rotVelX: 0,
+        rotVelZ: 0,
+        squash: 0,
+        steamTimer: Math.random() * 0.6,
+        seed: i * 1.73 + 0.5,
+      };
+    }
+
+    const gameState = {
+      phase: 'title',     // 'title' | 'playing' | 'ended'
+      mode: 'shift',      // 'shift' (5분 영업) | 'free' (자유 제작)
+      viewMode: 'cook',   // 'cook' (철판) | 'topping' (접시 줌인)
+      tool: 'oil',        // 'oil' | 'batter' | 'roll' | 'plate' | 'octopus' | 'negi' | 'tenkasu' | 'ginger'
+      topTool: 'sauce',   // 'sauce' | 'mayo' | 'katsuo' | 'aonori'
+      zoneHeat: [1, 1],   // 왼쪽 8구, 오른쪽 8구 독립 화력 (0:보온, 1:중, 2:강)
+      timeLeft: SHIFT_SECONDS,
+      elapsed: 0,
+      money: 0,
+      servedCount: 0,
+      perfectCount: 0,
+      totalBallsCooked: 0,
+      missedCount: 0,
+      muted: false,
+      holes: Array.from({ length: 16 }, (_, i) => createEmptyHole(i)),
+      // 핵심 버그 해결: 접시 위 타코야키를 '알별 개별 객체'로 관리!
+      // { cook, roundness, burnt, octopus, negi, tenkasu, ginger, sauce: 0..1, mayoCount: 0, katsuo: 0, aonori: 0, group, ... }
+      trayBalls: [],
+      mayoMeshes: [],
+      queue: [],
+      departing: [],
+      flyingCoins: [],
+      spawnTimer: 1.0,
+      guestSeq: 0,
+    };
+
+    // =========================================================================
+    // 2. Web Audio API 프로시저럴 ASMR 사운드 (audio-design 스킬: 리미터 + 피치 분산)
+    // =========================================================================
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.master = null;
+        this.limiter = null;
+        this.sizzleGain = null;
+        this.sizzleFilter = null;
+        this.noiseBuf = null;
+        this.lastPitch = 0;
+      }
+
+      init() {
+        if (this.ctx) {
+          if (this.ctx.state === 'suspended') this.ctx.resume();
+          return;
+        }
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        this.ctx = new AC();
+
+        this.limiter = this.ctx.createDynamicsCompressor();
+        this.limiter.threshold.value = -6;
+        this.limiter.ratio.value = 8;
+        this.master = this.ctx.createGain();
+        this.master.gain.value = gameState.muted ? 0 : 0.72;
+        this.limiter.connect(this.master);
+        this.master.connect(this.ctx.destination);
+
+        const sr = this.ctx.sampleRate;
+        this.noiseBuf = this.ctx.createBuffer(1, sr * 2, sr);
+        const ch = this.noiseBuf.getChannelData(0);
+        for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
+
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.noiseBuf;
+        src.loop = true;
+        this.sizzleFilter = this.ctx.createBiquadFilter();
+        this.sizzleFilter.type = 'bandpass';
+        this.sizzleFilter.frequency.value = 2600;
+        this.sizzleFilter.Q.value = 0.9;
+        this.sizzleGain = this.ctx.createGain();
+        this.sizzleGain.gain.value = 0.0001;
+        src.connect(this.sizzleFilter);
+        this.sizzleFilter.connect(this.sizzleGain);
+        this.sizzleGain.connect(this.limiter);
+        src.start();
+      }
+
+      setMuted(m) {
+        if (!this.master || !this.ctx) return;
+        this.master.gain.setTargetAtTime(m ? 0 : 0.72, this.ctx.currentTime, 0.03);
+      }
+
+      pitch(spread = 0.12) {
+        let p = (Math.random() * 2 - 1) * spread;
+        if (Math.abs(p - this.lastPitch) < spread * 0.35) p = -p;
+        this.lastPitch = p;
+        return 1 + p;
+      }
+
+      updateSizzle(activePower) {
+        if (!this.ctx || !this.sizzleGain || gameState.muted) return;
+        const now = this.ctx.currentTime;
+        const g = activePower > 0 ? Math.min(0.14, 0.02 + activePower * 0.008) : 0.0001;
+        const f = 2000 + Math.min(2400, activePower * 160);
+        this.sizzleGain.gain.setTargetAtTime(g, now, 0.12);
+        this.sizzleFilter.frequency.setTargetAtTime(f, now, 0.12);
+      }
+
+      noise(dur, freq, q, vol) {
+        if (!this.ctx || !this.noiseBuf || gameState.muted) return;
+        const now = this.ctx.currentTime;
+        const s = this.ctx.createBufferSource();
+        s.buffer = this.noiseBuf;
+        const flt = this.ctx.createBiquadFilter();
+        flt.type = 'bandpass';
+        flt.frequency.value = freq;
+        flt.Q.value = q;
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(vol, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        s.connect(flt);
+        flt.connect(g);
+        g.connect(this.limiter);
+        s.start(now, Math.random() * 1.1, dur);
+      }
+
+      tone(f1, f2, dur, type = 'sine', vol = 0.16, delay = 0) {
+        if (!this.ctx || gameState.muted) return;
+        const now = this.ctx.currentTime + delay;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(f1, now);
+        if (f2 !== f1) osc.frequency.exponentialRampToValueAtTime(f2, now + dur * 0.85);
+        g.gain.setValueAtTime(vol, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.connect(g);
+        g.connect(this.limiter);
+        osc.start(now);
+        osc.stop(now + dur + 0.02);
+      }
+
+      playOil() { this.noise(0.09, 3200 * this.pitch(0.1), 1.8, 0.09); }
+      playBatter() {
+        const p = this.pitch(0.1);
+        this.tone(210 * p, 380 * p, 0.1, 'sine', 0.14);
+        this.noise(0.14, 3400 * p, 1.4, 0.1);
+      }
+      playIngredient(kind) {
+        const p = this.pitch(0.14);
+        if (kind === 'octopus') this.tone(320 * p, 560 * p, 0.075, 'triangle', 0.18);
+        else this.noise(0.06, 5200 * p, 1.8, 0.1);
+      }
+      playRoll(roundness) {
+        const p = this.pitch(0.1);
+        const base = 360 + roundness * 220;
+        this.tone(base * p, base * 1.38 * p, 0.085, 'triangle', 0.17);
+        this.noise(0.07, 4100, 2.0, 0.08);
+      }
+      playPlate() {
+        const p = this.pitch(0.08);
+        this.tone(520 * p, 780 * p, 0.09, 'sine', 0.16);
+      }
+      playBrush() { this.noise(0.08, 1300 * this.pitch(0.1), 2.2, 0.12); }
+      playMayo() { this.noise(0.07, 2100 * this.pitch(0.08), 2.8, 0.11); }
+      playSprinkle() { this.noise(0.07, 5800 * this.pitch(0.14), 1.6, 0.1); }
+      playCoin() {
+        this.tone(1180, 1560, 0.14, 'sine', 0.14, 0);
+        this.tone(1560, 2090, 0.2, 'sine', 0.14, 0.06);
+      }
+      playFail() { this.tone(240, 145, 0.22, 'sawtooth', 0.08); }
+      playClick() { this.tone(640 * this.pitch(0.05), 640, 0.035, 'sine', 0.07); }
+    }
+    const sound = new SoundEngine();
+
+    // =========================================================================
+    // 3. Three.js r187 씬 · PBR 라이팅 · 그림자 · IBL (threejs-materials-lighting)
+    // =========================================================================
+    const canvas = document.querySelector('#game-canvas');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x222a44);
+    scene.fog = new THREE.FogExp2(0x222a44, 0.038);
+
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environmentIntensity = 0.56;
+    pmrem.dispose();
+
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 70);
+    const camPosCur = new THREE.Vector3();
+    const camTargetCur = new THREE.Vector3();
+    const camPosGoal = new THREE.Vector3();
+    const camTargetGoal = new THREE.Vector3();
+
+    function computeCameraGoals() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const aspect = w / h;
+      camera.aspect = aspect;
+
+      if (gameState.viewMode === 'topping') {
+        // 접시 클로즈업 뷰 (직접 소스·마요·가쓰오 칠하기 최적 각도!)
+        if (aspect < 0.78) {
+          camera.fov = 40;
+          camPosGoal.set(1.62, 2.72, 2.25);
+          camTargetGoal.set(1.62, 0.34, 0.78);
+        } else {
+          camera.fov = 36;
+          camPosGoal.set(1.62, 2.38, 2.15);
+          camTargetGoal.set(1.62, 0.36, 0.72);
+        }
+      } else {
+        // 16구 철판 + 나무 접시 + 돼지 저금통 + 창밖 눈 오는 대기줄 한눈에!
+        if (aspect < 0.78) {
+          camera.fov = 52;
+          camPosGoal.set(0.24, 6.65, 6.75);
+          camTargetGoal.set(0.24, -0.05, 0.78);
+        } else if (aspect < 1.15) {
+          camera.fov = 44;
+          camPosGoal.set(0.26, 5.2, 5.75);
+          camTargetGoal.set(0.26, 0.18, 0.45);
+        } else {
+          camera.fov = 40;
+          camPosGoal.set(0.28, 4.75, 5.75);
+          camTargetGoal.set(0.28, 0.28, 0.42);
+        }
+      }
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    }
+
+    computeCameraGoals();
+    camPosCur.copy(camPosGoal);
+    camTargetCur.copy(camTargetGoal);
+    camera.position.copy(camPosCur);
+    camera.lookAt(camTargetCur);
+
+    Object.assign(window, { renderer, scene, camera, gameState });
+
+    // 조명 (겨울 밤하늘 차가운 외광 + 트럭 내부 따뜻한 노란 조명 대비!)
+    const hemiLight = new THREE.HemisphereLight(0xcfe0ff, 0x3b2c25, 0.9);
+    scene.add(hemiLight);
+
+    const keyLight = new THREE.DirectionalLight(0xffe6bf, 2.35);
+    keyLight.position.set(4.5, 8.8, 5.2);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    keyLight.shadow.bias = -0.0005;
+    keyLight.shadow.normalBias = 0.02;
+    const sc = keyLight.shadow.camera;
+    sc.near = 1; sc.far = 26;
+    sc.left = -6; sc.right = 6; sc.top = 6; sc.bottom = -6;
+    scene.add(keyLight);
+
+    const truckWarmLight = new THREE.PointLight(0xffbe6b, 3.6, 12, 1.45);
+    truckWarmLight.position.set(0.1, 2.75, 0.75);
+    scene.add(truckWarmLight);
+
+    // =========================================================================
+    // 4. 프로시저럴 PBR 텍스처 (모든 컬러 텍스처 SRGBColorSpace 명시)
+    // =========================================================================
+    function makeTex(w, h, fn, isColor = true) {
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      fn(c.getContext('2d'), w, h);
+      const t = new THREE.CanvasTexture(c);
+      if (isColor) t.colorSpace = THREE.SRGBColorSpace;
+      t.needsUpdate = true;
+      return t;
+    }
+
+    const takoTex = makeTex(256, 256, (ctx, w, h) => {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, w, h);
+      for (let i = 0; i < 750; i++) {
+        ctx.fillStyle = Math.random() > 0.45 ? 'rgba(178,108,42,0.16)' : 'rgba(255,244,210,0.18)';
+        ctx.beginPath();
+        ctx.arc(Math.random() * w, Math.random() * h, 1.2 + Math.random() * 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }, true);
+
+    const takoBump = makeTex(256, 256, (ctx, w, h) => {
+      ctx.fillStyle = '#808080';
+      ctx.fillRect(0, 0, w, h);
+      for (let i = 0; i < 950; i++) {
+        const v = 86 + Math.floor(Math.random() * 90);
+        ctx.fillStyle = `rgb(${v},${v},${v})`;
+        ctx.beginPath();
+        ctx.arc(Math.random() * w, Math.random() * h, 1 + Math.random() * 3.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }, false);
+
+    const woodTex = makeTex(256, 256, (ctx, w, h) => {
+      ctx.fillStyle = '#e2c290';
+      ctx.fillRect(0, 0, w, h);
+      for (let i = 0; i < 85; i++) {
+        ctx.strokeStyle = i % 2 ? 'rgba(145,95,48,0.18)' : 'rgba(255,242,216,0.22)';
+        ctx.lineWidth = 1.5 + Math.random() * 2.5;
+        ctx.beginPath();
+        const y = (i / 85) * h;
+        ctx.moveTo(0, y);
+        ctx.bezierCurveTo(w * 0.35, y + (Math.random() - 0.5) * 7, w * 0.65, y + (Math.random() - 0.5) * 7, w, y);
+        ctx.stroke();
+      }
+    }, true);
+
+    const counterWoodTex = makeTex(256, 256, (ctx, w, h) => {
+      ctx.fillStyle = '#cfa775';
+      ctx.fillRect(0, 0, w, h);
+      for (let i = 0; i < 100; i++) {
+        ctx.strokeStyle = i % 2 ? 'rgba(118,74,36,0.16)' : 'rgba(255,235,205,0.16)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        const y = (i / 100) * h;
+        ctx.moveTo(0, y);
+        ctx.lineTo(w, y + (Math.random() - 0.5) * 3);
+        ctx.stroke();
+      }
+    }, true);
+    counterWoodTex.wrapS = counterWoodTex.wrapT = THREE.RepeatWrapping;
+    counterWoodTex.repeat.set(3, 2);
+
+    const awningTex = makeTex(512, 128, (ctx, w, h) => {
+      const n = 12;
+      for (let i = 0; i < n; i++) {
+        ctx.fillStyle = i % 2 === 0 ? '#c44234' : '#fbf2e0';
+        ctx.fillRect((i * w) / n, 0, w / n + 1, h);
+      }
+    }, true);
+
+    const menuTex = makeTex(256, 160, (ctx, w, h) => {
+      ctx.fillStyle = '#29201a';
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = '#e0ad5c';
+      ctx.lineWidth = 8;
+      ctx.strokeRect(6, 6, w - 12, h - 12);
+      ctx.fillStyle = '#ffe184';
+      ctx.font = '900 30px Pretendard, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('타코야키', w / 2, 52);
+      ctx.fillStyle = '#fff6e8';
+      ctx.font = '700 22px Pretendard, sans-serif';
+      ctx.fillText('6알  4,500원', w / 2, 96);
+      ctx.fillText('8알  5,500원', w / 2, 132);
+    }, true);
+
+    // =========================================================================
+    // 5. 겨울 밤 야시장 배경 · 눈송이 · 푸드트럭 · 16구 2구역 철판 · 3D 소품
+    // =========================================================================
+    const world = new THREE.Group();
+    scene.add(world);
+
+    // 5-1. 겨울 눈 덮인 야시장 거리 + 따뜻한 창문 불빛 건물 (붕어빵 레퍼런스 감성!)
+    const snowGround = new THREE.Mesh(
+      new THREE.PlaneGeometry(38, 26),
+      new THREE.MeshStandardMaterial({ color: 0xb7c6df, roughness: 0.92, metalness: 0.02 })
+    );
+    snowGround.rotation.x = -Math.PI / 2;
+    snowGround.position.set(0, -1.25, -6);
+    snowGround.receiveShadow = true;
+    world.add(snowGround);
+
+    // 겨울 건물 실루엣 + 노란 창문 불빛
+    const bldgCols = [0x262e47, 0x2d3552, 0x222840];
+    const winMat = new THREE.MeshBasicMaterial({ color: 0xffd573 });
+    for (let i = -4; i <= 4; i++) {
+      const bh = 3.2 + ((Math.abs(i * 7) % 3) * 1.1);
+      const bw = 2.0 + ((Math.abs(i * 3) % 2) * 0.5);
+      const bx = i * 2.45;
+      const bz = -9.5 - (Math.abs(i) % 2) * 1.1;
+      const bldg = new THREE.Mesh(
+        new THREE.BoxGeometry(bw, bh, 1.8),
+        new THREE.MeshStandardMaterial({ color: bldgCols[Math.abs(i) % 3], roughness: 0.92 })
+      );
+      bldg.position.set(bx, -1.25 + bh / 2, bz);
+      world.add(bldg);
+
+      // 건물 창문
+      for (let wy = 0; wy < 3; wy++) {
+        for (let wx = -1; wx <= 1; wx += 2) {
+          if ((i + wy + wx) % 3 === 0) continue;
+          const win = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.42), winMat);
+          win.position.set(bx + wx * 0.42, 0.2 + wy * 0.85, bz + 0.92);
+          world.add(win);
+        }
+      }
+    }
+
+    // 창밖 가로등 1개 (따뜻한 포인트)
+    const lampPole = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.055, 0.075, 4.4, 10),
+      new THREE.MeshStandardMaterial({ color: 0x232631, roughness: 0.7 })
+    );
+    lampPole.position.set(2.2, 0.9, -4.6);
+    world.add(lampPole);
+    const lampHead = new THREE.Mesh(
+      new THREE.SphereGeometry(0.18, 12, 10),
+      new THREE.MeshBasicMaterial({ color: 0xffe49c })
+    );
+    lampHead.position.set(1.9, 3.05, -4.6);
+    world.add(lampHead);
+
+    // 창밖 살랑살랑 내리는 하얀 눈송이 85개
+    const snowFlakes = [];
+    const snowGeo = new THREE.SphereGeometry(0.042, 6, 6);
+    const snowMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 });
+    for (let i = 0; i < 85; i++) {
+      const sf = new THREE.Mesh(snowGeo, snowMat);
+      sf.position.set((Math.random() - 0.5) * 12, Math.random() * 5.2 - 0.2, -1.5 - Math.random() * 6.5);
+      sf.userData = {
+        vy: 0.45 + Math.random() * 0.45,
+        vx: (Math.random() - 0.5) * 0.22,
+        phase: Math.random() * Math.PI * 2,
+      };
+      world.add(sf);
+      snowFlakes.push(sf);
+    }
+
+    // 5-2. 따뜻한 우드톤 푸드트럭 창문 & 조리대 (차가운 스텐보다 포근한 겨울 트럭)
+    const truck = new THREE.Group();
+    world.add(truck);
+
+    const counter = new THREE.Mesh(
+      new THREE.BoxGeometry(8.2, 0.22, 6.2),
+      new THREE.MeshStandardMaterial({ map: counterWoodTex, roughness: 0.58, metalness: 0.04 })
+    );
+    counter.position.set(0.2, 0, 2.0);
+    counter.receiveShadow = true;
+    truck.add(counter);
+
+    const woodMat = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.62, metalness: 0.02 });
+    const frontShelf = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.16, 0.66), woodMat);
+    frontShelf.position.set(0.1, 0.22, -0.82);
+    frontShelf.castShadow = true;
+    frontShelf.receiveShadow = true;
+    truck.add(frontShelf);
+
+    const lowerWall = new THREE.Mesh(
+      new THREE.BoxGeometry(8.2, 1.85, 0.26),
+      new THREE.MeshStandardMaterial({ color: 0xe6d3b3, roughness: 0.62 })
+    );
+    lowerWall.position.set(0.1, -0.7, -0.88);
+    truck.add(lowerWall);
+
+    const frameMat = new THREE.MeshStandardMaterial({ color: 0x5c3c24, roughness: 0.65 });
+    const leftPillar = new THREE.Mesh(new THREE.BoxGeometry(0.32, 3.5, 0.34), frameMat);
+    leftPillar.position.set(-3.15, 1.6, -0.86);
+    const rightPillar = leftPillar.clone();
+    rightPillar.position.x = 3.25;
+    truck.add(leftPillar, rightPillar);
+
+    const awning = new THREE.Mesh(
+      new THREE.BoxGeometry(6.9, 0.14, 1.35),
+      new THREE.MeshStandardMaterial({ map: awningTex, roughness: 0.72 })
+    );
+    awning.position.set(0.05, 2.95, -1.2);
+    awning.rotation.x = 0.26;
+    truck.add(awning);
+
+    // 알전구 7개
+    const stringBulbs = [];
+    for (let i = 0; i < 7; i++) {
+      const t = i / 6;
+      const bm = new THREE.MeshStandardMaterial({
+        color: 0xfff3cf,
+        emissive: 0xffac42,
+        emissiveIntensity: 1.9,
+        roughness: 0.2,
+      });
+      const b = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 10), bm);
+      b.position.set(-2.5 + t * 5.0, 2.62 - Math.sin(t * Math.PI) * 0.18, -0.9);
+      truck.add(b);
+      stringBulbs.push(bm);
+    }
+
+    // 나무 메뉴판
+    const menuBoard = new THREE.Mesh(
+      new THREE.BoxGeometry(1.02, 0.64, 0.05),
+      new THREE.MeshStandardMaterial({ map: menuTex, roughness: 0.58 })
+    );
+    menuBoard.position.set(2.38, 2.15, -0.82);
+    menuBoard.rotation.y = -0.14;
+    truck.add(menuBoard);
+
+    // 5-3. 16구(4×4) 2구역 독립 화력 무쇠 철판 (왼쪽 8구 / 오른쪽 8구)
+    const grillGroup = new THREE.Group();
+    grillGroup.position.set(-0.52, 0.11, 0.66);
+    world.add(grillGroup);
+
+    const burnerBase = new THREE.Mesh(
+      new THREE.BoxGeometry(2.68, 0.22, 2.68),
+      new THREE.MeshStandardMaterial({ color: 0x767e87, roughness: 0.36, metalness: 0.68 })
+    );
+    burnerBase.position.y = 0.11;
+    burnerBase.castShadow = true;
+    burnerBase.receiveShadow = true;
+    grillGroup.add(burnerBase);
+
+    // 좌/우 독립 가스 불꽃 (철판 안쪽 하단에 딱 맞게 — 삐져나오지 않음!)
+    const zoneFlames = [];
+    const zoneKnobs = [];
+    for (let z = 0; z < 2; z++) {
+      const zx = z === 0 ? -0.6 : 0.6;
+      const fm = new THREE.MeshBasicMaterial({ color: 0x3da5ff, transparent: true, opacity: 0.85 });
+      const flame = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.045, 2.15), fm);
+      flame.position.set(zx, 0.225, 0);
+      grillGroup.add(flame);
+      zoneFlames.push({ mesh: flame, mat: fm });
+
+      // 버너 앞면 좌/우 실제 다이얼 노브
+      const kp = new THREE.Group();
+      kp.position.set(zx, 0.11, 1.37);
+      const kb = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.105, 0.115, 0.075, 16),
+        new THREE.MeshStandardMaterial({ color: 0x222024, roughness: 0.4 })
+      );
+      kb.rotation.x = Math.PI / 2;
+      const ki = new THREE.Mesh(
+        new THREE.BoxGeometry(0.028, 0.11, 0.055),
+        new THREE.MeshStandardMaterial({ color: 0xffd25a, roughness: 0.35 })
+      );
+      ki.position.set(0, 0.03, 0.045);
+      kp.add(kb, ki);
+      grillGroup.add(kp);
+      zoneKnobs.push(kp);
+    }
+
+    // 검은 주철 판 (16구)
+    const castIronMat = new THREE.MeshStandardMaterial({
+      color: 0x222429,
+      roughness: 0.42,
+      metalness: 0.66,
+      bumpMap: takoBump,
+      bumpScale: 0.015,
+    });
+    const ironPlate = new THREE.Mesh(new THREE.BoxGeometry(2.54, 0.15, 2.54), castIronMat);
+    ironPlate.position.y = 0.31;
+    ironPlate.castShadow = true;
+    ironPlate.receiveShadow = true;
+    grillGroup.add(ironPlate);
+
+    // 왼쪽 8구 / 오른쪽 8구 구분 주철 홈선
+    const divider = new THREE.Mesh(
+      new THREE.BoxGeometry(0.035, 0.02, 2.48),
+      new THREE.MeshStandardMaterial({ color: 0x3d424b, roughness: 0.4, metalness: 0.7 })
+    );
+    divider.position.set(0, 0.39, 0);
+    grillGroup.add(divider);
+
+    // 16구 구멍 + '굴릴수록 둥글게 변형되는' 커스텀 버텍스 타코야키 메시 생성
+    const holeViews = [];
+    const holeHitMeshes = [];
+    const holeStep = 0.59;
+    const baseRadius = 0.21;
+
+    // 변형 가능한 구 지오메트리 생성 헬퍼 (각 구멍마다 독립 버텍스 변형)
+    function createDeformableTakoGeometry(seed) {
+      const geo = new THREE.SphereGeometry(baseRadius, 20, 16);
+      const pos = geo.attributes.position;
+      const orig = new Float32Array(pos.array.length);
+      orig.set(pos.array);
+      const crinkle = new Float32Array(pos.count);
+      for (let i = 0; i < pos.count; i++) {
+        const vx = orig[i * 3];
+        const vy = orig[i * 3 + 1];
+        const vz = orig[i * 3 + 2];
+        // 구겨지고 울퉁불퉁한 초기 반죽 주름 패턴
+        const n = Math.sin(vx * 18 + seed) * Math.cos(vy * 15 - seed) * Math.sin(vz * 19 + seed * 1.4);
+        crinkle[i] = n;
+      }
+      geo.userData = { orig, crinkle };
+      return geo;
+    }
+
+    function updateTakoGeometryShape(geo, batter, roundness) {
+      const pos = geo.attributes.position;
+      const { orig, crinkle } = geo.userData;
+      const flatFactor = 1 - roundness; // 1 = 납작 찌그러짐, 0 = 완벽한 구
+      const fillScale = 0.55 + Math.min(1, batter) * 0.48;
+
+      for (let i = 0; i < pos.count; i++) {
+        const ox = orig[i * 3];
+        const oy = orig[i * 3 + 1];
+        const oz = orig[i * 3 + 2];
+        const cr = crinkle[i];
+
+        // 덜 굴렸을 때는 윗면이 움푹/납작하고 가장자리가 불규칙하게 주름짐
+        let x = ox * fillScale * (1 + flatFactor * (0.14 + cr * 0.16));
+        let z = oz * fillScale * (1 + flatFactor * (0.14 + cr * 0.16));
+        let y = oy * fillScale;
+
+        if (flatFactor > 0.02) {
+          if (oy > 0) {
+            // 윗면이 반죽 웅덩이처럼 눌려 있다가 굴릴수록 부풀어 동그래짐
+            y = oy * (0.28 + roundness * 0.72) + cr * 0.028 * flatFactor;
+          } else {
+            y = oy * (0.58 + roundness * 0.42);
+          }
+        } else {
+          // 완벽 구일 때도 수제 타코야키다운 아주 미세한 유기적 굴곡만 유지
+          const micro = 1 + cr * 0.028;
+          x *= micro; y *= micro; z *= micro;
+        }
+        pos.setXYZ(i, x, y, z);
+      }
+      pos.needsUpdate = true;
+      geo.computeVertexNormals();
+    }
+
+    const cavityMat = new THREE.MeshStandardMaterial({ color: 0x111216, roughness: 0.55, metalness: 0.55 });
+    const rimMat = new THREE.MeshStandardMaterial({ color: 0x32363e, roughness: 0.36, metalness: 0.72 });
+    const octoMat = new THREE.MeshStandardMaterial({ color: 0xd94b43, roughness: 0.36 });
+    const negiMat = new THREE.MeshStandardMaterial({ color: 0x3b8f42, roughness: 0.62 });
+    const tenkasuMat = new THREE.MeshStandardMaterial({ color: 0xf2cd6d, roughness: 0.72 });
+    const gingerMat = new THREE.MeshStandardMaterial({ color: 0xd62d3d, roughness: 0.55 });
+
+    for (let idx = 0; idx < 16; idx++) {
+      const r = Math.floor(idx / 4);
+      const c = idx % 4;
+      const hx = (c - 1.5) * holeStep + (c < 2 ? -0.02 : 0.02);
+      const hz = (r - 1.5) * holeStep;
+
+      const slot = new THREE.Group();
+      slot.position.set(hx, 0.388, hz);
+      grillGroup.add(slot);
+
+      const cav = new THREE.Mesh(new THREE.CircleGeometry(0.225, 20), cavityMat);
+      cav.rotation.x = -Math.PI / 2;
+      cav.position.y = 0.003;
+      slot.add(cav);
+
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.228, 0.016, 8, 22), rimMat);
+      rim.rotation.x = Math.PI / 2;
+      rim.position.y = 0.007;
+      slot.add(rim);
+
+      // 기름칠 반짝임 막 (oil > 0 일 때 투명 광택!)
+      const oilMat = new THREE.MeshPhysicalMaterial({
+        color: 0xffd66b,
+        roughness: 0.08,
+        metalness: 0.05,
+        clearcoat: 1.0,
+        transparent: true,
+        opacity: 0,
+      });
+      const oilDisc = new THREE.Mesh(new THREE.CircleGeometry(0.22, 18), oilMat);
+      oilDisc.rotation.x = -Math.PI / 2;
+      oilDisc.position.y = 0.008;
+      slot.add(oilDisc);
+
+      // 은은한 상태 테두리 링 (굴릴 타이밍: 황금, 완성: 초록, 탄 경고: 빨강)
+      const guideMat = new THREE.MeshBasicMaterial({ color: 0xf3b33d, transparent: true, opacity: 0, side: THREE.DoubleSide });
+      const guideRing = new THREE.Mesh(new THREE.RingGeometry(0.232, 0.264, 24), guideMat);
+      guideRing.rotation.x = -Math.PI / 2;
+      guideRing.position.y = 0.011;
+      slot.add(guideRing);
+
+      // 구멍 밖 평평한 철판으로 넘친 반죽 (piko2game 핵심 디테일!)
+      const spillMat = new THREE.MeshStandardMaterial({
+        color: 0xf7e8c0,
+        map: takoTex,
+        roughness: 0.56,
+        transparent: true,
+        opacity: 0.96,
+      });
+      const spillMesh = new THREE.Mesh(new THREE.CircleGeometry(0.295, 14), spillMat);
+      spillMesh.rotation.x = -Math.PI / 2;
+      spillMesh.position.y = 0.012;
+      spillMesh.visible = false;
+      slot.add(spillMesh);
+
+      // 넉넉한 터치 히트박스
+      const hitMesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.275, 0.275, 0.24, 10),
+        new THREE.MeshBasicMaterial({ visible: false })
+      );
+      hitMesh.position.y = 0.08;
+      hitMesh.userData.holeIndex = idx;
+      slot.add(hitMesh);
+      holeHitMeshes.push(hitMesh);
+
+      // 변형 가능한 타코야키 본체 피벗
+      const takoPivot = new THREE.Group();
+      takoPivot.position.y = 0.095;
+      takoPivot.visible = false;
+      slot.add(takoPivot);
+
+      const takoGeo = createDeformableTakoGeometry(gameState.holes[idx].seed);
+      const takoMat = new THREE.MeshStandardMaterial({
+        color: 0xf8e9c4,
+        map: takoTex,
+        bumpMap: takoBump,
+        bumpScale: 0.018,
+        roughness: 0.54,
+        metalness: 0.02,
+      });
+      const takoMesh = new THREE.Mesh(takoGeo, takoMat);
+      takoMesh.castShadow = true;
+      takoMesh.receiveShadow = true;
+      takoPivot.add(takoMesh);
+
+      // 속재료 3D 조각들 (반죽 위에 얹혔다가 굴리면 안으로 말려들어감!)
+      const bitsGroup = new THREE.Group();
+      takoPivot.add(bitsGroup);
+
+      const octoMesh = new THREE.Mesh(new THREE.DodecahedronGeometry(0.072, 0), octoMat);
+      octoMesh.position.set(0, 0.075, 0);
+      octoMesh.scale.set(1.15, 0.78, 1.0);
+      octoMesh.visible = false;
+      bitsGroup.add(octoMesh);
+
+      const negiMeshes = [];
+      for (let k = 0; k < 4; k++) {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.018, 0.026), negiMat);
+        const a = k * 1.55 + 0.3;
+        m.position.set(Math.cos(a) * 0.095, 0.068, Math.sin(a) * 0.095);
+        m.rotation.y = a;
+        m.visible = false;
+        bitsGroup.add(m);
+        negiMeshes.push(m);
+      }
+
+      const tenkasuMeshes = [];
+      for (let k = 0; k < 5; k++) {
+        const m = new THREE.Mesh(new THREE.SphereGeometry(0.022, 6, 6), tenkasuMat);
+        const a = k * 1.25 + 0.8;
+        m.position.set(Math.cos(a) * 0.115, 0.064, Math.sin(a) * 0.115);
+        m.visible = false;
+        bitsGroup.add(m);
+        tenkasuMeshes.push(m);
+      }
+
+      const gingerMeshes = [];
+      for (let k = 0; k < 3; k++) {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.014, 0.016), gingerMat);
+        const a = k * 2.1 + 0.5;
+        m.position.set(Math.cos(a) * 0.085, 0.07, Math.sin(a) * 0.085);
+        m.rotation.y = a + 0.4;
+        m.visible = false;
+        bitsGroup.add(m);
+        gingerMeshes.push(m);
+      }
+
+      holeViews.push({
+        slot, oilMat, guideMat, spillMesh, spillMat,
+        takoPivot, takoGeo, takoMat, takoMesh, bitsGroup,
+        octoMesh, negiMeshes, tenkasuMeshes, gingerMeshes,
+        lastShapeKey: '',
+      });
+    }
+
+    // 5-4. 나무 배 접시(후네, 최대 8알) + 곡선 소스병/마요통 + 기름컵 + 반죽 주전자 + 분홍 돼지 저금통!
+    const trayGroup = new THREE.Group();
+    trayGroup.position.set(1.62, 0.14, 0.78);
+    world.add(trayGroup);
+
+    const boatMat = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.66 });
+    const boatBase = new THREE.Mesh(new THREE.BoxGeometry(1.26, 0.06, 1.82), boatMat);
+    boatBase.position.y = 0.03;
+    boatBase.castShadow = true;
+    boatBase.receiveShadow = true;
+    trayGroup.add(boatBase);
+
+    const sideWallGeo = new THREE.BoxGeometry(0.055, 0.17, 1.82);
+    const bL = new THREE.Mesh(sideWallGeo, boatMat);
+    bL.position.set(-0.65, 0.1, 0); bL.rotation.z = 0.3; bL.castShadow = true;
+    const bR = new THREE.Mesh(sideWallGeo, boatMat);
+    bR.position.set(0.65, 0.1, 0); bR.rotation.z = -0.3; bR.castShadow = true;
+    const endWallGeo = new THREE.BoxGeometry(1.24, 0.17, 0.055);
+    const bF = new THREE.Mesh(endWallGeo, boatMat);
+    bF.position.set(0, 0.1, 0.92); bF.rotation.x = 0.28;
+    const bB = new THREE.Mesh(endWallGeo, boatMat);
+    bB.position.set(0, 0.1, -0.92); bB.rotation.x = -0.28;
+    trayGroup.add(bL, bR, bF, bB);
+
+    // 나무 이쑤시개 2개 (접시 뒤편 모서리에 꽂힘)
+    const pickMat = new THREE.MeshStandardMaterial({ color: 0xebd3a7, roughness: 0.6 });
+    const pick1 = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.004, 0.44, 6), pickMat);
+    pick1.position.set(0.45, 0.22, -0.68); pick1.rotation.set(0.32, 0, -0.24);
+    const pick2 = pick1.clone();
+    pick2.position.set(0.38, 0.22, -0.71); pick2.rotation.set(0.25, 0, -0.14);
+    trayGroup.add(pick1, pick2);
+
+    const trayBallsGroup = new THREE.Group();
+    trayGroup.add(trayBallsGroup);
+    const trayMayoGroup = new THREE.Group();
+    trayGroup.add(trayMayoGroup);
+
+    // LatheGeometry로 실제 곡선 소스병/마요통 만들기 (원기둥+원뿔 탈피!)
+    function createRealBottle(x, z, bodyCol, labelCol, capCol) {
+      const g = new THREE.Group();
+      g.position.set(x, 0.11, z);
+      const pts = [
+        new THREE.Vector2(0.0, 0.0),
+        new THREE.Vector2(0.135, 0.0),
+        new THREE.Vector2(0.145, 0.05),
+        new THREE.Vector2(0.138, 0.36),
+        new THREE.Vector2(0.11, 0.44),
+        new THREE.Vector2(0.058, 0.48),
+        new THREE.Vector2(0.058, 0.52),
+      ];
+      const body = new THREE.Mesh(
+        new THREE.LatheGeometry(pts, 20),
+        new THREE.MeshStandardMaterial({ color: bodyCol, roughness: 0.32, metalness: 0.04 })
+      );
+      body.castShadow = true;
+      g.add(body);
+
+      // 중앙 라벨 띠
+      const label = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.143, 0.143, 0.15, 20, 1, true),
+        new THREE.MeshStandardMaterial({ color: labelCol, roughness: 0.6 })
+      );
+      label.position.y = 0.22;
+      g.add(label);
+
+      // 뾰족 노즐 캡
+      const capPts = [
+        new THREE.Vector2(0.062, 0.51),
+        new THREE.Vector2(0.056, 0.56),
+        new THREE.Vector2(0.016, 0.69),
+        new THREE.Vector2(0.0, 0.70),
+      ];
+      const cap = new THREE.Mesh(
+        new THREE.LatheGeometry(capPts, 16),
+        new THREE.MeshStandardMaterial({ color: capCol, roughness: 0.34 })
+      );
+      g.add(cap);
+      world.add(g);
+      return g;
+    }
+
+    const bottleSauce = createRealBottle(1.16, -0.34, 0x3b180a, 0xd64830, 0xc73422);
+    const bottleMayo  = createRealBottle(1.52, -0.38, 0xfcf2d4, 0xf2b938, 0xe8a825);
+    const bottleAonori = createRealBottle(1.86, -0.34, 0x295e30, 0x91c97b, 0x1e4724);
+
+    // 5-5. 붕어빵 레퍼런스 감성의 분홍 돼지 저금통 (카운터 우측 뒤!)
+    const piggy = new THREE.Group();
+    piggy.position.set(2.42, 0.11, -0.05);
+    piggy.rotation.y = -0.52;
+    const pigPink = new THREE.MeshStandardMaterial({ color: 0xf7a8b8, roughness: 0.45 });
+    const pigSnoutCol = new THREE.MeshStandardMaterial({ color: 0xeb869b, roughness: 0.5 });
+    const pigBody = new THREE.Mesh(new THREE.SphereGeometry(0.32, 20, 16), pigPink);
+    pigBody.scale.set(1.05, 0.92, 1.18);
+    pigBody.position.y = 0.33;
+    pigBody.castShadow = true;
+    piggy.add(pigBody);
+
+    const pigSnout = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.125, 0.12, 16), pigSnoutCol);
+    pigSnout.rotation.x = Math.PI / 2;
+    pigSnout.position.set(0, 0.31, 0.38);
+    piggy.add(pigSnout);
+
+    const eyeBlack = new THREE.MeshStandardMaterial({ color: 0x1e1714, roughness: 0.25 });
+    const pEyeL = new THREE.Mesh(new THREE.SphereGeometry(0.026, 8, 8), eyeBlack);
+    pEyeL.position.set(-0.12, 0.42, 0.31);
+    const pEyeR = pEyeL.clone(); pEyeR.position.x = 0.12;
+    piggy.add(pEyeL, pEyeR);
+
+    // 돼지 귀 & 다리 & 등 동전 슬롯
+    const earGeo = new THREE.ConeGeometry(0.075, 0.13, 10);
+    const pEarL = new THREE.Mesh(earGeo, pigPink);
+    pEarL.position.set(-0.16, 0.58, 0.12); pEarL.rotation.set(0.2, 0, 0.45);
+    const pEarR = new THREE.Mesh(earGeo, pigPink);
+    pEarR.position.set(0.16, 0.58, 0.12); pEarR.rotation.set(0.2, 0, -0.45);
+    piggy.add(pEarL, pEarR);
+
+    const legGeo = new THREE.CylinderGeometry(0.06, 0.055, 0.14, 10);
+    [[-0.14, 0.16], [0.14, 0.16], [-0.14, -0.16], [0.14, -0.16]].forEach(([lx, lz]) => {
+      const leg = new THREE.Mesh(legGeo, pigPink);
+      leg.position.set(lx, 0.07, lz);
+      piggy.add(leg);
+    });
+    const coinSlot = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.02, 0.16), eyeBlack);
+    coinSlot.position.set(0, 0.62, -0.02);
+    piggy.add(coinSlot);
+    world.add(piggy);
+    let piggyBounce = 0;
+
+    // 5-6. 조리대 왼쪽 앞 3D 기름컵 & 반죽 주전자 (Diegetic 소품 + 커서 따라다니는 3D 도구!)
+    const oilCup = new THREE.Group();
+    oilCup.position.set(-2.22, 0.11, 1.32);
+    const cupBody = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.16, 0.13, 0.24, 18),
+      new THREE.MeshStandardMaterial({ color: 0xc5ced6, roughness: 0.3, metalness: 0.72 })
+    );
+    cupBody.position.y = 0.12; cupBody.castShadow = true;
+    const oilLiquid = new THREE.Mesh(
+      new THREE.CircleGeometry(0.145, 16),
+      new THREE.MeshPhysicalMaterial({ color: 0xf0be43, roughness: 0.08, clearcoat: 1 })
+    );
+    oilLiquid.rotation.x = -Math.PI / 2; oilLiquid.position.y = 0.22;
+    oilCup.add(cupBody, oilLiquid);
+    world.add(oilCup);
+
+    // 손잡이 달린 스테인리스 반죽 주전자 (차키키)
+    const batterPitcher = new THREE.Group();
+    batterPitcher.position.set(-2.24, 0.11, 0.56);
+    const pitBody = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.21, 0.16, 0.44, 20),
+      new THREE.MeshStandardMaterial({ color: 0xd0d7de, roughness: 0.28, metalness: 0.75 })
+    );
+    pitBody.position.y = 0.22; pitBody.castShadow = true;
+    const pitBatter = new THREE.Mesh(
+      new THREE.CircleGeometry(0.195, 18),
+      new THREE.MeshStandardMaterial({ color: 0xfaf0d2, roughness: 0.5 })
+    );
+    pitBatter.rotation.x = -Math.PI / 2; pitBatter.position.y = 0.42;
+    const pitSpout = new THREE.Mesh(
+      new THREE.ConeGeometry(0.06, 0.16, 12),
+      new THREE.MeshStandardMaterial({ color: 0xd0d7de, roughness: 0.3, metalness: 0.75 })
+    );
+    pitSpout.rotation.z = -Math.PI * 0.42;
+    pitSpout.position.set(0.22, 0.36, 0);
+    const pitHandle = new THREE.Mesh(
+      new THREE.TorusGeometry(0.12, 0.022, 8, 16, Math.PI),
+      new THREE.MeshStandardMaterial({ color: 0x38322e, roughness: 0.5 })
+    );
+    pitHandle.rotation.z = Math.PI * 0.5;
+    pitHandle.position.set(-0.2, 0.25, 0);
+    batterPitcher.add(pitBody, pitBatter, pitSpout, pitHandle);
+    world.add(batterPitcher);
+
+    // 드래그 시 손가락/커서를 따라 움직이는 3D 작업 도구 (기름솔 / 주전자 / 꼬치 / 소스붓 / 마요튜브)
+    const activeToolGroup = new THREE.Group();
+    activeToolGroup.visible = false;
+    world.add(activeToolGroup);
+
+    // 기름솔
+    const brushMesh = new THREE.Group();
+    const bHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.02, 0.55, 10), new THREE.MeshStandardMaterial({ color: 0xc9935b, roughness: 0.6 }));
+    bHandle.position.y = 0.38;
+    const bBristle = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.085, 0.16, 12), new THREE.MeshStandardMaterial({ color: 0xf7e7b5, roughness: 0.85 }));
+    bBristle.position.y = 0.08;
+    brushMesh.add(bHandle, bBristle);
+    brushMesh.rotation.z = -0.25;
+    activeToolGroup.add(brushMesh);
+
+    // 꼬치
+    const skewerMesh = new THREE.Group();
+    const skTip = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.005, 0.72, 8), new THREE.MeshStandardMaterial({ color: 0xd9dee3, metalness: 0.75, roughness: 0.28 }));
+    skTip.position.y = 0.36;
+    const skGrip = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.03, 0.28, 10), new THREE.MeshStandardMaterial({ color: 0x6b3e22, roughness: 0.65 }));
+    skGrip.position.y = 0.82;
+    skewerMesh.add(skTip, skGrip);
+    skewerMesh.rotation.set(0.32, 0, -0.32);
+    activeToolGroup.add(skewerMesh);
+
+    // 붓는 주전자 + 크림 반죽 줄기
+    const pourMesh = batterPitcher.clone();
+    pourMesh.position.set(-0.22, 0.35, 0);
+    pourMesh.rotation.z = -0.52;
+    const pourStream = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.022, 0.032, 0.42, 10),
+      new THREE.MeshStandardMaterial({ color: 0xfaf0d2, roughness: 0.45 })
+    );
+    pourStream.position.set(0.02, 0.16, 0);
+    const pourTool = new THREE.Group();
+    pourTool.add(pourMesh, pourStream);
+    activeToolGroup.add(pourTool);
+
+    // =========================================================================
+    // 6. 붕어빵 레퍼런스 스타일 포근한 눈사람/물방울 손님 캐릭터 (원통 탈피!)
+    // =========================================================================
+    const CUSTOMER_Y = -0.35;
+    const QUEUE_SLOTS = [
+      new THREE.Vector3(-0.04, CUSTOMER_Y, -1.46),
+      new THREE.Vector3(-1.18, CUSTOMER_Y, -1.78),
+      new THREE.Vector3(-2.26, CUSTOMER_Y, -2.10),
+      new THREE.Vector3(-3.32, CUSTOMER_Y, -2.42),
+    ];
+
+    // 포근한 물방울/눈사람 코트 지오메트리 (아래가 둥글고 넉넉, 위가 포근하게 모아짐)
+    const blobPts = [
+      new THREE.Vector2(0.0, 0.0),
+      new THREE.Vector2(0.42, 0.04),
+      new THREE.Vector2(0.46, 0.26),
+      new THREE.Vector2(0.42, 0.62),
+      new THREE.Vector2(0.32, 0.92),
+      new THREE.Vector2(0.20, 1.06),
+      new THREE.Vector2(0.0, 1.08),
+    ];
+    const blobBodyGeo = new THREE.LatheGeometry(blobPts, 24);
+    const blushMat = new THREE.MeshBasicMaterial({ color: 0xf49ca6, transparent: true, opacity: 0.7 });
+
+    function createCozyCustomer(preset) {
+      const g = new THREE.Group();
+
+      // 포근한 물방울 코트 몸통
+      const body = new THREE.Mesh(
+        blobBodyGeo,
+        new THREE.MeshStandardMaterial({ color: preset.coat, roughness: 0.82 })
+      );
+      body.castShadow = true;
+      g.add(body);
+
+      // 두툼한 겨울 목도리 + 내려온 목도리 끝자락
+      const scarfMat = new THREE.MeshStandardMaterial({ color: preset.scarf, roughness: 0.88 });
+      const scarfRing = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.082, 10, 20), scarfMat);
+      scarfRing.rotation.x = Math.PI / 2;
+      scarfRing.position.y = 1.06;
+      g.add(scarfRing);
+
+      const scarfTail = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.34, 0.06), scarfMat);
+      scarfTail.position.set(0.16, 0.88, 0.26);
+      scarfTail.rotation.set(-0.18, 0.2, -0.15);
+      g.add(scarfTail);
+
+      // 말랑한 둥근 머리 (살짝 납작하게 귀여운 비율)
+      const head = new THREE.Mesh(
+        new THREE.SphereGeometry(0.28, 22, 18),
+        new THREE.MeshStandardMaterial({ color: 0xfad7bd, roughness: 0.68 })
+      );
+      head.scale.set(1.04, 0.94, 0.98);
+      head.position.y = 1.34;
+      head.castShadow = true;
+      g.add(head);
+
+      // 동그란 콩 눈 + 핑크 볼터치
+      const eL = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 10), eyeBlack);
+      eL.position.set(-0.095, 1.36, 0.255);
+      const eR = eL.clone(); eR.position.x = 0.095;
+      const bL = new THREE.Mesh(new THREE.CircleGeometry(0.048, 12), blushMat);
+      bL.position.set(-0.165, 1.30, 0.245); bL.rotation.y = -0.38;
+      const bR = new THREE.Mesh(new THREE.CircleGeometry(0.048, 12), blushMat);
+      bR.position.set(0.165, 1.30, 0.245); bR.rotation.y = 0.38;
+      g.add(eL, eR, bL, bR);
+
+      // 모자 / 귀마개 (z-fighting 없도록 충분한 반지름 여유)
+      const hatMat = new THREE.MeshStandardMaterial({ color: preset.hatCol, roughness: 0.88 });
+      if (preset.hat === 'beanie') {
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(0.305, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.48), hatMat);
+        cap.position.y = 1.38;
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.295, 0.045, 8, 20), hatMat);
+        rim.rotation.x = Math.PI / 2; rim.position.y = 1.44;
+        const pom = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 10), hatMat);
+        pom.position.y = 1.71;
+        g.add(cap, rim, pom);
+      } else if (preset.hat === 'beret') {
+        const beret = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.23, 0.11, 18), hatMat);
+        beret.position.set(0.05, 1.61, -0.02); beret.rotation.z = -0.18;
+        g.add(beret);
+      } else {
+        // 포근한 겨울 귀마개
+        const band = new THREE.Mesh(new THREE.TorusGeometry(0.295, 0.024, 8, 20, Math.PI), hatMat);
+        band.position.y = 1.36;
+        const mL = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 10), hatMat);
+        mL.position.set(-0.30, 1.35, 0);
+        const mR = mL.clone(); mR.position.x = 0.30;
+        g.add(band, mL, mR);
+      }
+
+      // 서빙 받았을 때 드는 미니 타코야키 접시
+      const heldBoat = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.08, 0.26), boatMat);
+      heldBoat.position.set(0, 0.92, 0.46);
+      heldBoat.visible = false;
+      g.add(heldBoat);
+      g.userData.heldBoat = heldBoat;
+      return g;
+    }
+
+    function generateOrder(elapsed) {
+      const wantEight = elapsed > 40 && Math.random() < 0.45;
+      const count = wantEight ? 8 : 6;
+      const roll = Math.random();
+      let toppings = { sauce: true, mayo: true, katsuo: true, aonori: true };
+      if (roll < 0.22 && elapsed > 20) toppings.mayo = false;
+      else if (roll < 0.38 && elapsed > 35) toppings.katsuo = false;
+      else if (roll < 0.50 && elapsed > 50) toppings.aonori = false;
+
+      const maxPatience = wantEight ? 92 : 76;
+      return {
+        count,
+        toppings,
+        maxPatience,
+        patience: maxPatience,
+        price: wantEight ? 5500 : 4500,
+      };
+    }
+
+    function spawnCustomer() {
+      if (gameState.mode !== 'shift' || gameState.queue.length >= 4) return;
+      const preset = GUEST_PRESETS[gameState.guestSeq % GUEST_PRESETS.length];
+      gameState.guestSeq++;
+      const mesh = createCozyCustomer(preset);
+      mesh.position.set(-5.2, CUSTOMER_Y, -2.6);
+      world.add(mesh);
+      gameState.queue.push({
+        id: gameState.guestSeq,
+        preset,
+        order: generateOrder(gameState.elapsed),
+        mesh,
+        bob: Math.random() * Math.PI * 2,
+        arrived: false,
+      });
+      refreshOrderUI();
+    }
+
+    // 결제 시 돼지 저금통으로 날아가는 황금 동전 연출
+    const coinGeo = new THREE.CylinderGeometry(0.09, 0.09, 0.025, 16);
+    const coinMat = new THREE.MeshStandardMaterial({ color: 0xffd24d, roughness: 0.25, metalness: 0.72 });
+
+    function spawnCoinsToPiggy(fromPos, count = 4) {
+      const dest = piggy.position.clone().add(new THREE.Vector3(0, 0.65, 0));
+      for (let i = 0; i < count; i++) {
+        const m = new THREE.Mesh(coinGeo, coinMat);
+        m.rotation.x = Math.PI / 2;
+        m.position.copy(fromPos);
+        world.add(m);
+        gameState.flyingCoins.push({
+          mesh: m,
+          start: fromPos.clone(),
+          end: dest,
+          t: -i * 0.14,
+        });
+      }
+    }
+
+    // =========================================================================
+    // 7. 접시 위 '개별 알별' 토핑 시스템 (복제 버그 원천 해결 + 직접 마요 드로잉!)
+    // =========================================================================
+    const TRAY_POSITIONS_6 = [
+      [-0.28, -0.48], [0.28, -0.48],
+      [-0.28,  0.00], [0.28,  0.00],
+      [-0.28,  0.48], [0.28,  0.48],
+    ];
+    const TRAY_POSITIONS_8 = [
+      [-0.28, -0.66], [0.28, -0.66],
+      [-0.28, -0.22], [0.28, -0.22],
+      [-0.28,  0.22], [0.28,  0.22],
+      [-0.28,  0.66], [0.28,  0.66],
+    ];
+
+    const mayoTubeMat = new THREE.MeshStandardMaterial({ color: 0xfff8e2, roughness: 0.3 });
+    const katsuoFlakeMat = new THREE.MeshStandardMaterial({
+      color: 0xd4a074,
+      roughness: 0.75,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.9,
+    });
+    const aonoriFlakeMat = new THREE.MeshStandardMaterial({ color: 0x26632d, roughness: 0.85 });
+    const animatedKatsuo = [];
+
+    function getCookColor(cook, burnt) {
+      const colRaw = new THREE.Color(0xf9ecc4);
+      const colMid = new THREE.Color(0xe6b15c);
+      const colGolden = new THREE.Color(0xc26e24);
+      const colBurnt = new THREE.Color(0x281c17);
+      const c = new THREE.Color();
+      if (burnt) return c.copy(colBurnt);
+      if (cook < 0.45) return c.lerpColors(colRaw, colMid, cook / 0.45);
+      if (cook < 1.06) return c.lerpColors(colMid, colGolden, Math.min(1, (cook - 0.45) / 0.61));
+      return c.lerpColors(colGolden, colBurnt, Math.min(1, (cook - 1.06) / 0.22));
+    }
+
+    function layoutTrayBalls() {
+      const layout = gameState.trayBalls.length > 6 ? TRAY_POSITIONS_8 : TRAY_POSITIONS_6;
+      gameState.trayBalls.forEach((b, idx) => {
+        const [tx, tz] = layout[idx] || [0, 0];
+        b.group.position.set(tx, 0.24, tz);
+      });
+    }
+
+    // 철판의 구멍 1알을 나무 배 접시에 '독립 상태'로 옮기기
+    function addBallToTray(hole) {
+      if (gameState.trayBalls.length >= 8) {
+        showToast('접시가 가득 찼어요 (최대 8알)! 토핑하러 가보세요');
+        return false;
+      }
+
+      const g = new THREE.Group();
+      const geo = createDeformableTakoGeometry(hole.seed);
+      updateTakoGeometryShape(geo, hole.batter, hole.roundness);
+
+      const mat = new THREE.MeshStandardMaterial({
+        color: getCookColor(hole.cook, hole.burnt),
+        map: takoTex,
+        bumpMap: takoBump,
+        bumpScale: 0.018,
+        roughness: 0.52,
+      });
+      const body = new THREE.Mesh(geo, mat);
+      body.castShadow = true;
+      body.receiveShadow = true;
+      body.userData.trayBallRef = null; // 아래서 연결
+      g.add(body);
+
+      // 개별 알 전용 글로시 소스 코팅 (처음엔 0, 붓질할 때만 진해짐!)
+      const sauceMat = new THREE.MeshPhysicalMaterial({
+        color: 0x3b1608,
+        roughness: 0.14,
+        metalness: 0.02,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.08,
+        transparent: true,
+        opacity: 0,
+      });
+      const sauceCap = new THREE.Mesh(
+        new THREE.SphereGeometry(baseRadius * 1.03, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.48),
+        sauceMat
+      );
+      sauceCap.position.y = 0.008;
+      sauceCap.visible = false;
+      g.add(sauceCap);
+
+      const ballObj = {
+        cook: hole.cook,
+        roundness: hole.roundness,
+        burnt: hole.burnt,
+        octopus: hole.octopus,
+        negi: hole.negi,
+        tenkasu: hole.tenkasu,
+        ginger: hole.ginger,
+        sauce: 0,       // 개별 알 소스량 0..1
+        mayoHits: 0,    // 개별 알 마요네즈 닿은 횟수
+        katsuo: 0,      // 개별 알 가쓰오부시 조각 수
+        aonori: 0,      // 개별 알 파래가루 수
+        group: g,
+        body,
+        sauceMat,
+        sauceCap,
+        katsuoGroup: new THREE.Group(),
+        aonoriGroup: new THREE.Group(),
+      };
+      body.userData.trayBallRef = ballObj;
+      g.add(ballObj.katsuoGroup, ballObj.aonoriGroup);
+
+      trayBallsGroup.add(g);
+      gameState.trayBalls.push(ballObj);
+      layoutTrayBalls();
+      return true;
+    }
+
+    function clearTray() {
+      gameState.trayBalls.forEach((b) => {
+        trayBallsGroup.remove(b.group);
+        b.body.geometry.dispose();
+        b.body.material.dispose();
+        b.sauceMat.dispose();
+      });
+      gameState.trayBalls = [];
+      animatedKatsuo.length = 0;
+
+      gameState.mayoMeshes.forEach((m) => {
+        trayMayoGroup.remove(m);
+        m.geometry.dispose();
+      });
+      gameState.mayoMeshes = [];
+
+      refreshTrayButtons();
+      if (gameState.viewMode === 'topping') {
+        setViewMode('cook');
+      }
+    }
+
+    // 토핑 모드에서 내가 드래그/탭한 위치에 실제 토핑 적용
+    let currentMayoPoints = [];
+    let currentMayoMesh = null;
+
+    function paintToppingAt(hitPointWorld, hitBall) {
+      const tool = gameState.topTool;
+
+      if (tool === 'sauce' && hitBall) {
+        if (hitBall.sauce < 1) {
+          hitBall.sauce = Math.min(1, hitBall.sauce + 0.36);
+          hitBall.sauceCap.visible = true;
+          hitBall.sauceMat.opacity = 0.25 + hitBall.sauce * 0.75;
+          sound.playBrush();
+          spawnParticle(hitPointWorld.x, hitPointWorld.y + 0.05, hitPointWorld.z, 'spark');
+        }
+        return;
+      }
+
+      if (tool === 'mayo') {
+        // 내가 손가락으로 그린 실제 궤적대로 3D 마요네즈 튜브 실시간 생성!
+        const localPt = trayMayoGroup.worldToLocal(hitPointWorld.clone());
+        localPt.y += 0.022;
+        if (currentMayoPoints.length === 0 || currentMayoPoints[currentMayoPoints.length - 1].distanceTo(localPt) > 0.045) {
+          currentMayoPoints.push(localPt);
+          if (hitBall) hitBall.mayoHits++;
+          sound.playMayo();
+
+          if (currentMayoPoints.length >= 2) {
+            if (currentMayoMesh) {
+              trayMayoGroup.remove(currentMayoMesh);
+              currentMayoMesh.geometry.dispose();
+            }
+            const curve = new THREE.CatmullRomCurve3(currentMayoPoints);
+            const tubeGeo = new THREE.TubeGeometry(curve, Math.max(8, currentMayoPoints.length * 4), 0.015, 6, false);
+            currentMayoMesh = new THREE.Mesh(tubeGeo, mayoTubeMat);
+            trayMayoGroup.add(currentMayoMesh);
+          }
+        }
+        return;
+      }
+
+      if (tool === 'katsuo' && hitBall) {
+        if (hitBall.katsuo < 6) {
+          const localPt = hitBall.group.worldToLocal(hitPointWorld.clone());
+          const flake = new THREE.Mesh(new THREE.PlaneGeometry(0.115, 0.055), katsuoFlakeMat);
+          flake.position.set(localPt.x * 0.7, Math.max(0.17, localPt.y + 0.025), localPt.z * 0.7);
+          flake.rotation.set(-0.65 + (Math.random() - 0.5) * 0.4, Math.random() * Math.PI * 2, (Math.random() - 0.5) * 0.5);
+          flake.userData = {
+            baseRx: flake.rotation.x,
+            baseRz: flake.rotation.z,
+            phase: Math.random() * Math.PI * 2,
+            speed: 3.4 + Math.random() * 2.2,
+          };
+          hitBall.katsuoGroup.add(flake);
+          animatedKatsuo.push(flake);
+          hitBall.katsuo++;
+          sound.playSprinkle();
+        }
+        return;
+      }
+
+      if (tool === 'aonori' && hitBall) {
+        if (hitBall.aonori < 10) {
+          const localPt = hitBall.group.worldToLocal(hitPointWorld.clone());
+          for (let i = 0; i < 3; i++) {
+            const speck = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.01, 0.02), aonoriFlakeMat);
+            speck.position.set(
+              localPt.x * 0.75 + (Math.random() - 0.5) * 0.1,
+              Math.max(0.18, localPt.y + 0.015),
+              localPt.z * 0.75 + (Math.random() - 0.5) * 0.1
+            );
+            speck.rotation.y = Math.random() * Math.PI;
+            hitBall.aonoriGroup.add(speck);
+          }
+          hitBall.aonori += 3;
+          sound.playSprinkle();
+        }
+      }
+    }
+
+    // =========================================================================
+    // 8. 파티클 & Game Feel (수증기, 탄 연기, 기름 스파크, trauma² 흔들림)
+    // =========================================================================
+    const particles = [];
+    const pGeo = new THREE.SphereGeometry(0.055, 7, 7);
+
+    function spawnParticle(x, y, z, kind) {
+      if (particles.length > 95) return;
+      let col = 0xffffff, op = 0.38, vy = 0.62, life = 0.9, sc = 0.75, grav = -0.15;
+      if (kind === 'smoke') { col = 0x262222; op = 0.58; vy = 0.85; sc = 1.05; }
+      else if (kind === 'spark') { col = 0xffcf5c; op = 0.9; vy = 1.3; life = 0.32; sc = 0.32; grav = 3.8; }
+
+      const mat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: op, depthWrite: false });
+      const m = new THREE.Mesh(pGeo, mat);
+      m.position.set(x + (Math.random() - 0.5) * 0.14, y, z + (Math.random() - 0.5) * 0.14);
+      m.scale.setScalar(sc);
+      world.add(m);
+      particles.push({
+        mesh: m, mat, kind, age: 0, life, baseOp: op, baseSc: sc,
+        vx: (Math.random() - 0.5) * (kind === 'spark' ? 1.4 : 0.22),
+        vy: vy + Math.random() * 0.3,
+        vz: (Math.random() - 0.5) * (kind === 'spark' ? 1.4 : 0.22),
+        grav,
+      });
+    }
+
+    const camShake = {
+      trauma: 0, t: 0,
+      add(v) { this.trauma = Math.min(1, this.trauma + v); },
+    };
+
+    const toastEl = document.querySelector('#toast');
+    let toastTid = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTid);
+      toastTid = setTimeout(() => toastEl.classList.remove('show'), 1550);
+    }
+
+    const floatLayer = document.querySelector('#float-layer');
+    function spawnFloat(worldPos, text, kind = 'good') {
+      const v = worldPos.clone().project(camera);
+      const sx = (v.x * 0.5 + 0.5) * window.innerWidth;
+      const sy = (-v.y * 0.5 + 0.5) * window.innerHeight;
+      const el = document.createElement('div');
+      el.className = `float-pop ${kind}`;
+      el.textContent = text;
+      el.style.left = `${Math.max(70, Math.min(window.innerWidth - 70, sx))}px`;
+      el.style.top = `${Math.max(85, Math.min(window.innerHeight - 175, sy))}px`;
+      floatLayer.appendChild(el);
+      setTimeout(() => el.remove(), 1150);
+    }
+
+    // =========================================================================
+    // 9. 핵심 요리 인터랙션 (기름 → 반죽+넘침 → 속재료 4종 → 굴리기 변형 → 담기)
+    // =========================================================================
+    function getHoleWorldPos(idx) {
+      const v = new THREE.Vector3();
+      holeViews[idx].slot.getWorldPosition(v);
+      return v;
+    }
+
+    function interactHole(idx, isDrag, dx = 0, dy = 0) {
+      if (gameState.phase !== 'playing' || gameState.viewMode !== 'cook') return;
+      const h = gameState.holes[idx];
+      const wp = getHoleWorldPos(idx);
+
+      // 1) 기름칠
+      if (gameState.tool === 'oil') {
+        if (h.batter > 0) return;
+        if (h.oil < 1) {
+          h.oil = Math.min(1, h.oil + (isDrag ? 0.55 : 0.85));
+          sound.playOil();
+        }
+        return;
+      }
+
+      // 2) 반죽 붓기 (연속 충전 + 넘침!)
+      if (gameState.tool === 'batter') {
+        if (h.roundness > 0.2) return;
+        const wasEmpty = h.batter <= 0;
+        if (h.batter < 1) {
+          h.batter = Math.min(1, h.batter + (isDrag ? 0.6 : 0.85));
+          h.spill = Math.min(1, h.spill + 0.45);
+          h.squash = 0.8;
+          if (wasEmpty) sound.playBatter();
+          for (let i = 0; i < 2; i++) spawnParticle(wp.x, wp.y + 0.08, wp.z, 'steam');
+        } else if (h.spill < 1) {
+          h.spill = Math.min(1, h.spill + 0.35);
+        }
+        return;
+      }
+
+      // 3) 속재료 4종 넣기
+      if (['octopus', 'negi', 'tenkasu', 'ginger'].includes(gameState.tool)) {
+        if (h.batter < 0.25) {
+          if (!isDrag) showToast('먼저 반죽을 부어주세요!');
+          return;
+        }
+        if (h.roundness > 0.65) {
+          if (!isDrag) showToast('이미 동그랗게 말린 타코야키예요!');
+          return;
+        }
+        if (gameState.tool === 'octopus') {
+          if (!h.octopus) {
+            h.octopus = true;
+            h.squash = 0.85;
+            sound.playIngredient('octopus');
+            camShake.add(0.08);
+          }
+        } else if (gameState.tool === 'negi' && h.negi < 3) {
+          h.negi++;
+          sound.playIngredient('negi');
+        } else if (gameState.tool === 'tenkasu' && h.tenkasu < 3) {
+          h.tenkasu++;
+          sound.playIngredient('tenkasu');
+        } else if (gameState.tool === 'ginger' && h.ginger < 3) {
+          h.ginger++;
+          sound.playIngredient('ginger');
+        }
+        return;
+      }
+
+      // 4) 꼬치로 굴려 둥글게 만들기 (실제 물리 회전 + 점진적 구체 변형!)
+      if (gameState.tool === 'roll') {
+        if (h.batter < 0.25) return;
+        if (h.burnt) {
+          // 탄 타코야키는 버리기
+          Object.assign(h, createEmptyHole(idx));
+          sound.playFail();
+          showToast('탄 타코야키를 치웠어요');
+          return;
+        }
+        if (h.cook < 0.22) {
+          if (!isDrag) {
+            h.squash = 0.4;
+            showToast('밑면이 살짝 익을 때까지 조금만 기다려요!');
+          }
+          return;
+        }
+
+        // 기름 안 칠했으면 뻑뻑하게 조금 덜 굴러감 (고증!)
+        const oilBonus = h.oil > 0.3 ? 1.0 : 0.62;
+        h.turnCount++;
+        h.roundness = Math.min(1, h.roundness + 0.32 * oilBonus);
+        h.spill = Math.max(0, h.spill - 0.55); // 굴릴 때 넘친 반죽이 안으로 말려들어감!
+        h.squash = 0.9;
+
+        // 드래그 방향(또는 탭 기본 방향)에 따른 물리 회전 속도 부여!
+        const dirX = Math.abs(dx) + Math.abs(dy) > 2 ? Math.sign(dy || 1) : 1;
+        const dirZ = Math.abs(dx) + Math.abs(dy) > 2 ? -Math.sign(dx || 1) : -1;
+        h.rotVelX = dirX * (7.5 + Math.random() * 2.5);
+        h.rotVelZ = dirZ * (7.5 + Math.random() * 2.5);
+
+        sound.playRoll(h.roundness);
+        camShake.add(0.14);
+        for (let i = 0; i < 4; i++) spawnParticle(wp.x, wp.y + 0.14, wp.z, 'spark');
+        return;
+      }
+
+      // 5) 접시에 담기
+      if (gameState.tool === 'plate') {
+        if (isDrag || h.batter < 0.25) return;
+        if (h.burnt) {
+          Object.assign(h, createEmptyHole(idx));
+          sound.playFail();
+          showToast('탄 알은 버렸어요');
+          return;
+        }
+        if (h.cook < 0.55) {
+          showToast('아직 속이 덜 익었어요! 조금 더 구워주세요');
+          return;
+        }
+        if (addBallToTray(h)) {
+          gameState.totalBallsCooked++;
+          Object.assign(h, createEmptyHole(idx));
+          sound.playPlate();
+          camShake.add(0.1);
+          refreshTrayButtons();
+          if (h.roundness >= 0.85 && h.cook >= 0.78 && h.cook <= 1.15) {
+            spawnFloat(wp, '겉바속촉 완벽!', 'good');
+          }
+        }
+      }
+    }
+
+    // =========================================================================
+    // 10. 서빙 채점 (5분 영업 모드) & 100점 평가 (자유 모드)
+    // =========================================================================
+    function evaluateTray() {
+      const balls = gameState.trayBalls;
+      const n = balls.length || 1;
+      const avgRound = balls.reduce((s, b) => s + b.roundness, 0) / n;
+      const perfectCook = balls.filter((b) => !b.burnt && b.cook >= 0.76 && b.cook <= 1.16).length / n;
+      const octoRate = balls.filter((b) => b.octopus).length / n;
+      const flavorExtras = balls.reduce((s, b) => s + (b.negi > 0 ? 1 : 0) + (b.tenkasu > 0 ? 1 : 0) + (b.ginger > 0 ? 1 : 0), 0) / (n * 3);
+
+      const hasSauce = balls.filter((b) => b.sauce >= 0.35).length >= Math.ceil(n * 0.5);
+      const hasMayo = balls.filter((b) => b.mayoHits > 0).length >= Math.ceil(n * 0.4) || gameState.mayoMeshes.length > 0;
+      const hasKatsuo = balls.filter((b) => b.katsuo > 0).length >= Math.ceil(n * 0.4);
+      const hasAonori = balls.filter((b) => b.aonori > 0).length >= Math.ceil(n * 0.4);
+
+      return { avgRound, perfectCook, octoRate, flavorExtras, hasSauce, hasMayo, hasKatsuo, hasAonori };
+    }
+
+    function serveOrEvaluate() {
+      if (gameState.trayBalls.length === 0) {
+        showToast('접시에 타코야키가 없어요!');
+        return;
+      }
+
+      const ev = evaluateTray();
+
+      // 자유 제작 모드: piko2game처럼 100점 평가 + 재치 있는 이름!
+      if (gameState.mode === 'free') {
+        const toppingScore = [ev.hasSauce, ev.hasMayo, ev.hasKatsuo, ev.hasAonori].filter(Boolean).length / 4;
+        const score = Math.round(
+          ev.avgRound * 28 +
+          ev.perfectCook * 30 +
+          ev.octoRate * 20 +
+          ev.flavorExtras * 10 +
+          toppingScore * 12
+        );
+        const shapeWord = ev.avgRound >= 0.85 ? '동글동글 ' : (ev.avgRound >= 0.5 ? '수제 느낌 ' : '살짝 찌그러진 ');
+        const cookWord = ev.perfectCook >= 0.8 ? '겉바속촉 황금 ' : '포근한 ';
+        const octoWord = ev.octoRate >= 0.8 ? '문어 ' : '반죽 ';
+        const dishName = `「${shapeWord}${cookWord}${octoWord}타코야키」`;
+
+        sound.playCoin();
+        document.querySelector('#rc-title').textContent = dishName;
+        document.querySelector('#rc-rank').textContent = score >= 88 ? '야시장 장인 인정!' : (score >= 65 ? '줄 서서 먹는 맛!' : '정겨운 첫 도전');
+        document.querySelector('#rc-rows').innerHTML = `
+          <div class="r-row"><span>동그란 완성도</span><span>${Math.round(ev.avgRound * 100)}%</span></div>
+          <div class="r-row"><span>노릇한 굽기</span><span>${Math.round(ev.perfectCook * 100)}%</span></div>
+          <div class="r-row"><span>문어 & 속재료 풍미</span><span>${Math.round((ev.octoRate * 0.7 + ev.flavorExtras * 0.3) * 100)}%</span></div>
+          <div class="r-row"><span>직접 바른 토핑</span><span>${[ev.hasSauce && '소스', ev.hasMayo && '마요', ev.hasKatsuo && '가쓰오', ev.hasAonori && '파래'].filter(Boolean).join(' · ') || '담백 원조'}</span></div>
+        `;
+        document.querySelector('#rc-total-label').textContent = '종합 완성도';
+        document.querySelector('#rc-total-val').textContent = `${score}점`;
+        document.querySelector('#end-overlay').classList.remove('hidden');
+        return;
+      }
+
+      // 5분 영업 모드: 창문 앞 손님께 서빙!
+      const guest = gameState.queue[0];
+      if (!guest) {
+        showToast('기다리는 손님이 곧 도착해요!');
+        return;
+      }
+      const order = guest.order;
+      if (gameState.trayBalls.length < order.count) {
+        showToast(`손님이 ${order.count}알 주문했어요! (현재 ${gameState.trayBalls.length}알)`);
+        return;
+      }
+
+      const applied = { sauce: ev.hasSauce, mayo: ev.hasMayo, katsuo: ev.hasKatsuo, aonori: ev.hasAonori };
+      let wrongTop = 0;
+      for (const k of Object.keys(TOPPING_NAMES)) {
+        if (applied[k] !== Boolean(order.toppings[k])) wrongTop++;
+      }
+
+      let earn = order.price;
+      let msg = '';
+      let isPerfect = false;
+
+      if (ev.octoRate < 0.5) {
+        earn = Math.max(1500, earn - 2000);
+        msg = `어? 문어가 빠졌어요! +${earn.toLocaleString()}원`;
+      } else if (wrongTop > 0) {
+        earn = Math.max(2000, earn - wrongTop * 1000);
+        msg = `토핑이 살짝 달라요 +${earn.toLocaleString()}원`;
+      } else if (ev.avgRound >= 0.8 && ev.perfectCook >= 0.7) {
+        const tip = ev.flavorExtras >= 0.4 ? 1000 : 500;
+        earn += tip;
+        isPerfect = true;
+        gameState.perfectCount++;
+        msg = `겉바속촉 미쳤다! +${earn.toLocaleString()}원`;
+      } else {
+        msg = `따끈하고 맛있어요! +${earn.toLocaleString()}원`;
+      }
+
+      gameState.money += earn;
+      gameState.servedCount++;
+
+      // 철판 뷰로 돌아오면서 손님 퇴장 & 돼지 저금통으로 동전 짤랑!
+      setViewMode('cook');
+      const gPos = guest.mesh.position.clone().add(new THREE.Vector3(0, 1.7, 0));
+      spawnFloat(gPos, msg, wrongTop > 0 || ev.octoRate < 0.5 ? 'bad' : 'good');
+      spawnCoinsToPiggy(guest.mesh.position.clone().add(new THREE.Vector3(0, 1.1, 0.3)), isPerfect ? 5 : 3);
+      sound.playCoin();
+      camShake.add(isPerfect ? 0.24 : 0.12);
+
+      guest.mesh.userData.heldBoat.visible = true;
+      gameState.queue.shift();
+      gameState.departing.push({ mesh: guest.mesh, targetX: 5.5, speed: isPerfect ? 2.8 : 2.1, bob: guest.bob });
+
+      clearTray();
+      refreshHUD();
+      refreshOrderUI();
+    }
+
+    // =========================================================================
+    // 11. 통합 Pointer 입력 (모바일 터치 드래그 + PC 마우스 + 3D 도구 추적)
+    // =========================================================================
+    const raycaster = new THREE.Raycaster();
+    const ndc = new THREE.Vector2();
+    const grillPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.49);
+    const trayPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.42);
+    const tmpHit = new THREE.Vector3();
+
+    let pointerDown = false;
+    let lastPos = { x: 0, y: 0 };
+    let lastHoleIdx = -1;
+    let lastRollTime = 0;
+
+    function updateRay(cx, cy) {
+      const rect = canvas.getBoundingClientRect();
+      ndc.x = ((cx - rect.left) / rect.width) * 2 - 1;
+      ndc.y = -((cy - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(ndc, camera);
+    }
+
+    function updateActiveToolVisual(show) {
+      if (!show || gameState.phase !== 'playing') {
+        activeToolGroup.visible = false;
+        return;
+      }
+      const plane = gameState.viewMode === 'topping' ? trayPlane : grillPlane;
+      if (!raycaster.ray.intersectPlane(plane, tmpHit)) return;
+
+      activeToolGroup.visible = true;
+      activeToolGroup.position.set(tmpHit.x, tmpHit.y + 0.04, tmpHit.z);
+
+      brushMesh.visible = (gameState.viewMode === 'cook' && gameState.tool === 'oil') ||
+                          (gameState.viewMode === 'topping' && gameState.topTool === 'sauce');
+      pourTool.visible = (gameState.viewMode === 'cook' && gameState.tool === 'batter');
+      skewerMesh.visible = (gameState.viewMode === 'cook' && (gameState.tool === 'roll' || gameState.tool === 'plate'));
+    }
+
+    function handlePointerInteract(cx, cy, isDrag) {
+      updateRay(cx, cy);
+      updateActiveToolVisual(true);
+
+      const dx = cx - lastPos.x;
+      const dy = cy - lastPos.y;
+
+      if (gameState.viewMode === 'cook') {
+        const hits = raycaster.intersectObjects(holeHitMeshes, false);
+        if (hits.length > 0) {
+          const idx = hits[0].object.userData.holeIndex;
+          if (!isDrag) {
+            lastHoleIdx = idx;
+            interactHole(idx, false, dx, dy);
+          } else {
+            // 굴리기 모드: 드래그로 같은 구멍을 계속 문질러도 일정 간격마다 굴러감!
+            if (gameState.tool === 'roll') {
+              const now = performance.now();
+              if (idx !== lastHoleIdx || (Math.hypot(dx, dy) > 10 && now - lastRollTime > 210)) {
+                lastHoleIdx = idx;
+                lastRollTime = now;
+                interactHole(idx, true, dx, dy);
+              }
+            } else if (idx !== lastHoleIdx) {
+              lastHoleIdx = idx;
+              interactHole(idx, true, dx, dy);
+            }
+          }
+        }
+      } else if (gameState.viewMode === 'topping') {
+        const bodies = gameState.trayBalls.map((b) => b.body);
+        const hits = raycaster.intersectObjects(bodies, false);
+        if (hits.length > 0) {
+          paintToppingAt(hits[0].point, hits[0].object.userData.trayBallRef);
+        } else if (gameState.topTool === 'mayo' && raycaster.ray.intersectPlane(trayPlane, tmpHit)) {
+          // 마요네즈는 알 사이를 가로지르며 자연스럽게 그려질 수 있음
+          const localCheck = trayMayoGroup.worldToLocal(tmpHit.clone());
+          if (Math.abs(localCheck.x) < 0.56 && Math.abs(localCheck.z) < 0.82) {
+            paintToppingAt(tmpHit, null);
+          }
+        }
+      }
+      lastPos = { x: cx, y: cy };
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (gameState.phase !== 'playing') return;
+      sound.init();
+      pointerDown = true;
+      lastPos = { x: e.clientX, y: e.clientY };
+      lastHoleIdx = -1;
+      currentMayoPoints = [];
+      currentMayoMesh = null;
+      handlePointerInteract(e.clientX, e.clientY, false);
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (!pointerDown || gameState.phase !== 'playing') return;
+      handlePointerInteract(e.clientX, e.clientY, true);
+    });
+
+    window.addEventListener('pointerup', () => {
+      if (currentMayoMesh) {
+        gameState.mayoMeshes.push(currentMayoMesh);
+        currentMayoMesh = null;
+      }
+      currentMayoPoints = [];
+      pointerDown = false;
+      lastHoleIdx = -1;
+      activeToolGroup.visible = false;
+    });
+
+    // =========================================================================
+    // 12. DOM UI 바인딩 & 모드 전환
+    // =========================================================================
+    const timeValEl = document.querySelector('#time-val');
+    const timePillEl = document.querySelector('#hud-time-pill');
+    const moneyValEl = document.querySelector('#money-val');
+    const moneyPillEl = document.querySelector('#hud-money-pill');
+    const orderBubbleEl = document.querySelector('#order-bubble');
+    const orderNameEl = document.querySelector('#order-guest-name');
+    const orderCountEl = document.querySelector('#order-count');
+    const orderQueueEl = document.querySelector('#order-queue-info');
+    const patienceFillEl = document.querySelector('#patience-fill');
+    const orderChipsEl = document.querySelector('#order-chips');
+    const guidePillEl = document.querySelector('#guide-pill');
+    const btnGoTopping = document.querySelector('#btn-go-topping');
+    const cookControlsEl = document.querySelector('#cook-controls');
+    const toppingDockEl = document.querySelector('#topping-dock');
+    const btnServe = document.querySelector('#btn-serve');
+
+    const GUIDE_TEXT = {
+      oil: '기름솔로 철판 구멍을 쓱쓱 문질러 기름을 칠하세요',
+      batter: '반죽 주전자를 드래그해 구멍에 넉넉히 부어주세요',
+      octopus: '반죽 위에 문어를 톡톡 넣어주세요 (필수!)',
+      negi: '다진 파를 솔솔 뿌리면 풍미가 올라가요',
+      tenkasu: '바삭한 텐카스를 뿌려 겉바속촉 완성!',
+      ginger: '홍생강을 톡톡 넣으면 손님 팁 확률 상승!',
+      roll: '황금 링이 뜨면 꼬치로 여러 번 쓱쓱 굴려 둥글게 만드세요',
+      plate: '노릇하게 익은 알을 눌러 나무 배 접시에 담아주세요',
+    };
+
+    const TOP_GUIDE = {
+      sauce: '타코야키 위를 문질러 윤기나는 소스를 직접 발라주세요',
+      mayo: '타코야키 위를 좌우로 드래그해 마요네즈를 그려주세요',
+      katsuo: '원하는 알 위를 눌러 살랑거리는 가쓰오부시를 올려주세요',
+      aonori: '파래가루를 톡톡 뿌려 마무리하세요',
+    };
+
+    function setTool(t) {
+      gameState.tool = t;
+      document.querySelectorAll('[data-tool]').forEach((el) => {
+        el.classList.toggle('active', el.dataset.tool === t);
+      });
+      if (gameState.viewMode === 'cook') guidePillEl.textContent = GUIDE_TEXT[t] || '';
+      sound.playClick();
+    }
+
+    function setTopTool(t) {
+      gameState.topTool = t;
+      document.querySelectorAll('[data-toptool]').forEach((el) => {
+        el.classList.toggle('active', el.dataset.toptool === t);
+      });
+      if (gameState.viewMode === 'topping') guidePillEl.textContent = TOP_GUIDE[t] || '';
+      sound.playClick();
+    }
+
+    function setZoneHeat(zone, level) {
+      gameState.zoneHeat[zone] = level;
+      document.querySelectorAll(`.heat-btn[data-zone="${zone}"]`).forEach((b) => {
+        b.classList.toggle('active', Number(b.dataset.heat) === level);
+      });
+      sound.playClick();
+    }
+
+    function setViewMode(mode) {
+      gameState.viewMode = mode;
+      cookControlsEl.classList.toggle('hidden', mode !== 'cook');
+      toppingDockEl.classList.toggle('hidden', mode !== 'topping');
+      guidePillEl.textContent = mode === 'topping' ? TOP_GUIDE[gameState.topTool] : GUIDE_TEXT[gameState.tool];
+      computeCameraGoals();
+      refreshTrayButtons();
+    }
+
+    function refreshTrayButtons() {
+      const n = gameState.trayBalls.length;
+      const target = gameState.mode === 'shift' && gameState.queue[0] ? gameState.queue[0].order.count : 6;
+      btnGoTopping.disabled = n === 0;
+      btnGoTopping.textContent = `토핑하기 (${n}알)`;
+      if (gameState.mode === 'free') {
+        btnServe.disabled = n === 0;
+        btnServe.textContent = `완성 평가 받기 (${n}알)`;
+      } else {
+        btnServe.disabled = !(gameState.queue[0] && n >= target);
+        btnServe.textContent = `손님께 건네기 (${n}/${target})`;
+      }
+    }
+
+    function refreshHUD() {
+      if (gameState.mode === 'free') {
+        timeValEl.textContent = '자유 모드';
+        timePillEl.classList.remove('urgent');
+        moneyValEl.textContent = `${gameState.totalBallsCooked}알 구움`;
+        return;
+      }
+      const sec = Math.max(0, Math.ceil(gameState.timeLeft));
+      const mm = String(Math.floor(sec / 60)).padStart(2, '0');
+      const ss = String(sec % 60).padStart(2, '0');
+      timeValEl.textContent = `${mm}:${ss}`;
+      timePillEl.classList.toggle('urgent', sec <= 30 && gameState.phase === 'playing');
+      moneyValEl.textContent = `${gameState.money.toLocaleString()}원`;
+    }
+
+    function refreshOrderUI() {
+      if (gameState.mode !== 'shift' || gameState.phase !== 'playing' || !gameState.queue[0]) {
+        orderBubbleEl.classList.add('hidden');
+        refreshTrayButtons();
+        return;
+      }
+      const g = gameState.queue[0];
+      orderBubbleEl.classList.remove('hidden');
+      orderNameEl.textContent = g.preset.name;
+      orderCountEl.textContent = `${g.order.count}알`;
+      const waiting = Math.max(0, gameState.queue.length - 1);
+      orderQueueEl.textContent = waiting > 0 ? `뒤에 ${waiting}명 대기 중` : '바로 주문';
+
+      orderChipsEl.innerHTML = '';
+      for (const [k, label] of Object.entries(TOPPING_NAMES)) {
+        const chip = document.createElement('span');
+        const wanted = g.order.toppings[k];
+        chip.className = wanted ? 'chip' : 'chip avoid';
+        chip.textContent = wanted ? label : `${label} 빼고`;
+        orderChipsEl.appendChild(chip);
+      }
+      refreshTrayButtons();
+    }
+
+    document.querySelectorAll('[data-tool]').forEach((el) => {
+      el.addEventListener('click', () => setTool(el.dataset.tool));
+    });
+    document.querySelectorAll('[data-toptool]').forEach((el) => {
+      el.addEventListener('click', () => setTopTool(el.dataset.toptool));
+    });
+    document.querySelectorAll('.heat-btn').forEach((el) => {
+      el.addEventListener('click', () => setZoneHeat(Number(el.dataset.zone), Number(el.dataset.heat)));
+    });
+
+    btnGoTopping.addEventListener('click', () => { sound.playClick(); setViewMode('topping'); });
+    document.querySelector('#btn-back-cook').addEventListener('click', () => { sound.playClick(); setViewMode('cook'); });
+    document.querySelector('#btn-clear-tray').addEventListener('click', () => { sound.playClick(); clearTray(); showToast('접시를 비웠어요'); });
+    btnServe.addEventListener('click', serveOrEvaluate);
+
+    document.querySelector('#btn-finish-early').addEventListener('click', () => {
+      if (gameState.phase !== 'playing') return;
+      if (gameState.mode === 'free') {
+        if (gameState.trayBalls.length > 0) serveOrEvaluate();
+        else showToast('먼저 타코야키를 구워 접시에 담아주세요!');
+      } else {
+        endShift();
+      }
+    });
+
+    document.querySelector('#btn-mute').addEventListener('click', () => {
+      gameState.muted = !gameState.muted;
+      sound.setMuted(gameState.muted);
+      document.querySelector('#icon-sound-on').style.display = gameState.muted ? 'none' : 'block';
+      document.querySelector('#icon-sound-off').style.display = gameState.muted ? 'block' : 'none';
+    });
+
+    document.querySelector('#btn-start-shift').addEventListener('click', () => { sound.init(); startGame('shift'); });
+    document.querySelector('#btn-start-free').addEventListener('click', () => { sound.init(); startGame('free'); });
+    document.querySelector('#btn-replay-shift').addEventListener('click', () => { sound.init(); startGame('shift'); });
+    document.querySelector('#btn-replay-free').addEventListener('click', () => { sound.init(); startGame('free'); });
+    document.querySelector('#btn-coffee').addEventListener('click', (e) => {
+      e.preventDefault();
+      showToast('커피 후원 링크 연결 예정! (@ai.sync.kr)');
+    });
+
+    // =========================================================================
+    // 13. 게임 시작 / 마감 정산
+    // =========================================================================
+    function startGame(mode) {
+      gameState.queue.forEach((g) => world.remove(g.mesh));
+      gameState.departing.forEach((g) => world.remove(g.mesh));
+      gameState.queue = [];
+      gameState.departing = [];
+      clearTray();
+
+      gameState.phase = 'playing';
+      gameState.mode = mode;
+      gameState.timeLeft = SHIFT_SECONDS;
+      gameState.elapsed = 0;
+      gameState.money = 0;
+      gameState.servedCount = 0;
+      gameState.perfectCount = 0;
+      gameState.totalBallsCooked = 0;
+      gameState.missedCount = 0;
+      gameState.spawnTimer = 2.0;
+
+      gameState.holes.forEach((h, i) => Object.assign(h, createEmptyHole(i)));
+      setZoneHeat(0, 1);
+      setZoneHeat(1, 1);
+      setTool('oil');
+      setTopTool('sauce');
+      setViewMode('cook');
+
+      document.querySelector('#btn-finish-early').textContent = mode === 'free' ? '완성 평가' : '영업 마감';
+      document.querySelector('#start-overlay').classList.add('hidden');
+      document.querySelector('#end-overlay').classList.add('hidden');
+
+      if (mode === 'shift') {
+        spawnCustomer();
+        setTimeout(() => {
+          if (gameState.phase === 'playing' && gameState.mode === 'shift' && gameState.queue.length < 2) {
+            spawnCustomer();
+          }
+        }, 3500);
+      }
+      refreshHUD();
+      refreshOrderUI();
+    }
+
+    function endShift() {
+      gameState.phase = 'ended';
+      sound.updateSizzle(0);
+      sound.playCoin();
+      orderBubbleEl.classList.add('hidden');
+
+      let rank = '초보 겨울 트럭 사장님';
+      if (gameState.money >= 32000) rank = '야시장 전설의 손목!';
+      else if (gameState.money >= 18000) rank = '줄 서는 맛집 사장님';
+      else if (gameState.money >= 9000) rank = '동네 인기 타코 트럭';
+
+      document.querySelector('#rc-title').textContent = 'AI SYNC 타코야키 트럭';
+      document.querySelector('#rc-rank').textContent = rank;
+      document.querySelector('#rc-rows').innerHTML = `
+        <div class="r-row"><span>응대한 손님</span><span>${gameState.servedCount}명</span></div>
+        <div class="r-row"><span>겉바속촉 완벽 서빙</span><span>${gameState.perfectCount}건</span></div>
+        <div class="r-row"><span>구워낸 타코야키</span><span>${gameState.totalBallsCooked}알</span></div>
+        <div class="r-row"><span>기다리다 떠난 손님</span><span>${gameState.missedCount}명</span></div>
+      `;
+      document.querySelector('#rc-total-label').textContent = '오늘 총 매출';
+      document.querySelector('#rc-total-val').textContent = `${gameState.money.toLocaleString()}원`;
+      document.querySelector('#end-overlay').classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // 14. 메인 시뮬레이션 & 렌더 루프 (THREE.Timer + setAnimationLoop)
+    // =========================================================================
+    const timer = new THREE.Timer();
+    timer.connect(document);
+    window.addEventListener('resize', computeCameraGoals);
+
+    renderer.setAnimationLoop(() => {
+      timer.update();
+      const dt = Math.min(Math.max(timer.getDelta(), 0), 0.1);
+      const nowSec = performance.now() * 0.001;
+
+      // 1) 겨울 눈송이 애니메이션
+      for (let i = 0; i < snowFlakes.length; i++) {
+        const s = snowFlakes[i];
+        const u = s.userData;
+        s.position.y -= u.vy * dt;
+        s.position.x += (u.vx + Math.sin(nowSec * 1.4 + u.phase) * 0.18) * dt;
+        if (s.position.y < -1.1) {
+          s.position.y = 4.6;
+          s.position.x = (Math.random() - 0.5) * 12;
+        }
+      }
+
+      // 알전구 은은한 반짝임
+      stringBulbs.forEach((m, i) => {
+        m.emissiveIntensity = 1.75 + Math.sin(nowSec * 2.4 + i) * 0.18;
+      });
+
+      // 2) 좌/우 2구역 가스 불꽃 & 노브 동기화
+      for (let z = 0; z < 2; z++) {
+        const hc = HEAT_CONF[gameState.zoneHeat[z]];
+        const flk = 1 + Math.sin(nowSec * 28 + z * 2) * 0.05;
+        zoneFlames[z].mesh.scale.set(0.85 + hc.flame * 0.15, flk, 0.85 + hc.flame * 0.15);
+        zoneFlames[z].mat.opacity = 0.25 + hc.flame * 0.65;
+        const targetRot = (gameState.zoneHeat[z] - 1) * -0.78;
+        zoneKnobs[z].rotation.z += (targetRot - zoneKnobs[z].rotation.z) * Math.min(1, dt * 14);
+      }
+
+      // 3) 게임 플레이 시뮬레이션
+      let sizzlePower = 0;
+
+      if (gameState.phase === 'playing') {
+        gameState.elapsed += dt;
+        if (gameState.mode === 'shift') {
+          gameState.timeLeft -= dt;
+          if (gameState.timeLeft <= 0) {
+            gameState.timeLeft = 0;
+            refreshHUD();
+            endShift();
+          } else {
+            refreshHUD();
+          }
+
+          // 손님 유입 (여유로운 5분 영업 템포)
+          const interval = Math.max(11, 20 - (gameState.elapsed / SHIFT_SECONDS) * 8);
+          gameState.spawnTimer -= dt;
+          if (gameState.spawnTimer <= 0 && gameState.queue.length < 4) {
+            spawnCustomer();
+            gameState.spawnTimer = interval;
+          }
+
+          // 앞 손님 인내심
+          const front = gameState.queue[0];
+          if (front && front.arrived) {
+            front.order.patience -= dt;
+            const ratio = Math.max(0, front.order.patience / front.order.maxPatience);
+            patienceFillEl.style.width = `${ratio * 100}%`;
+            patienceFillEl.style.backgroundColor = ratio > 0.45 ? '#2f9b64' : (ratio > 0.22 ? '#e89d2a' : '#d63e34');
+            if (front.order.patience <= 0) {
+              gameState.missedCount++;
+              sound.playFail();
+              spawnFloat(front.mesh.position.clone().add(new THREE.Vector3(0, 1.7, 0)), '다음에 또 올게요...', 'bad');
+              gameState.queue.shift();
+              gameState.departing.push({ mesh: front.mesh, targetX: -5.4, speed: 2.2, bob: front.bob });
+              refreshOrderUI();
+            }
+          }
+        } else {
+          refreshHUD();
+        }
+
+        // 16구 익힘 & 물리 회전 업데이트
+        gameState.holes.forEach((h, idx) => {
+          if (h.batter <= 0) return;
+          const hc = HEAT_CONF[gameState.zoneHeat[h.zone]];
+          sizzlePower += 0.6 + hc.rate * 0.8;
+
+          // 기름 안 칠했으면 조금 더 쉽게 탐
+          const oilFactor = h.oil > 0.25 ? 1.0 : 1.18;
+          const nextCook = h.cook + dt * 0.068 * hc.rate * oilFactor;
+          // 보온 모드에서는 maxCook(1.04) 이상 안 타고 따뜻하게 유지!
+          h.cook = Math.min(hc.maxCook, Math.max(h.cook, nextCook));
+
+          if (h.cook >= 1.28 && !h.burnt) {
+            h.burnt = true;
+            spawnFloat(getHoleWorldPos(idx), '탔어요!', 'bad');
+          }
+
+          // 물리 회전 감쇠
+          if (Math.abs(h.rotVelX) > 0.02 || Math.abs(h.rotVelZ) > 0.02) {
+            h.rotX += h.rotVelX * dt;
+            h.rotZ += h.rotVelZ * dt;
+            const damp = Math.exp(-dt * 7.5);
+            h.rotVelX *= damp;
+            h.rotVelZ *= damp;
+          }
+
+          // 김 / 탄 연기
+          h.steamTimer -= dt;
+          if (h.steamTimer <= 0) {
+            const wp = getHoleWorldPos(idx);
+            if (h.burnt) {
+              spawnParticle(wp.x, wp.y + 0.14, wp.z, 'smoke');
+              h.steamTimer = 0.26;
+            } else if (h.cook > 0.22) {
+              spawnParticle(wp.x, wp.y + 0.12, wp.z, 'steam');
+              h.steamTimer = 0.55 + Math.random() * 0.45;
+            }
+          }
+        });
+      }
+
+      sound.updateSizzle(sizzlePower);
+
+      // 4) 16구 3D 메시 동기화 (변형 구체 + 넘친 반죽 + 속재료 + 가이드 링)
+      gameState.holes.forEach((h, idx) => {
+        const v = holeViews[idx];
+        v.oilMat.opacity = h.oil * 0.48;
+
+        if (h.batter <= 0) {
+          v.takoPivot.visible = false;
+          v.spillMesh.visible = false;
+          v.guideMat.opacity = 0;
+          return;
+        }
+
+        v.takoPivot.visible = true;
+
+        // 변형 버텍스는 값이 바뀔 때만 재계산 (모바일 프레임 최적화)
+        const shapeKey = `${Math.round(h.batter * 20)}_${Math.round(h.roundness * 25)}`;
+        if (v.lastShapeKey !== shapeKey) {
+          updateTakoGeometryShape(v.takoGeo, h.batter, h.roundness);
+          v.lastShapeKey = shapeKey;
+        }
+
+        // Squash & Stretch 스프링
+        if (h.squash > 0.001) {
+          h.squash = Math.max(0, h.squash - dt * 5.4);
+          const s = Math.sin(h.squash * Math.PI) * 0.22;
+          v.takoPivot.scale.set(1 + s, Math.max(0.7, 1 - s), 1 + s);
+        } else {
+          v.takoPivot.scale.set(1, 1, 1);
+        }
+
+        const c = getCookColor(h.cook, h.burnt);
+        v.takoMat.color.copy(c);
+        v.takoMesh.rotation.set(h.rotX, 0, h.rotZ);
+
+        // 구멍 밖 넘친 반죽 (굴릴수록 안으로 말려 사라짐)
+        v.spillMesh.visible = h.spill > 0.05;
+        if (v.spillMesh.visible) {
+          v.spillMesh.scale.setScalar(0.78 + h.spill * 0.28);
+          v.spillMat.color.copy(c);
+        }
+
+        // 속재료 표시 (동그랗게 말리면 속으로 쏙 들어감!)
+        const showBits = h.roundness < 0.72;
+        v.bitsGroup.visible = showBits;
+        if (showBits) {
+          v.bitsGroup.scale.setScalar(1 - h.roundness * 0.7);
+          v.octoMesh.visible = h.octopus;
+          v.negiMeshes.forEach((m, k) => { m.visible = k < h.negi; });
+          v.tenkasuMeshes.forEach((m, k) => { m.visible = k < h.tenkasu; });
+          v.gingerMeshes.forEach((m, k) => { m.visible = k < h.ginger; });
+        }
+
+        // 상태 가이드 링
+        if (h.burnt) {
+          v.guideMat.color.setHex(0xe0483e);
+          v.guideMat.opacity = 0.55 + Math.sin(nowSec * 12) * 0.35;
+        } else if (h.cook >= 0.78 && h.roundness >= 0.78) {
+          if (h.cook > 1.15) {
+            v.guideMat.color.setHex(0xff5e45);
+            v.guideMat.opacity = 0.55 + Math.sin(nowSec * 14) * 0.32;
+          } else {
+            // 완벽 완성! 보온으로 내리거나 접시에 담기
+            v.guideMat.color.setHex(0x36c278);
+            v.guideMat.opacity = 0.58 + Math.sin(nowSec * 5.5) * 0.2;
+          }
+        } else if (h.cook >= 0.22 && h.roundness < 0.95) {
+          // 굴릴 타이밍!
+          v.guideMat.color.setHex(0xf3b33d);
+          v.guideMat.opacity = 0.45 + Math.sin(nowSec * 7.5) * 0.25;
+        } else {
+          v.guideMat.opacity = 0;
+        }
+      });
+
+      // 5) 대기줄 손님 & 퇴장 이동
+      gameState.queue.forEach((g, idx) => {
+        const tgt = QUEUE_SLOTS[idx] || QUEUE_SLOTS[3];
+        const dx = tgt.x - g.mesh.position.x;
+        const dz = tgt.z - g.mesh.position.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist > 0.04) {
+          const step = Math.min(dist, dt * 2.3);
+          g.mesh.position.x += (dx / dist) * step;
+          g.mesh.position.z += (dz / dist) * step;
+          g.bob += dt * 10;
+          g.mesh.position.y = CUSTOMER_Y + Math.abs(Math.sin(g.bob)) * 0.09;
+          g.mesh.rotation.y = Math.atan2(dx, dz) * 0.3;
+        } else {
+          g.mesh.position.x = tgt.x;
+          g.mesh.position.z = tgt.z;
+          g.mesh.rotation.y += (0 - g.mesh.rotation.y) * Math.min(1, dt * 8);
+          if (idx === 0) {
+            g.arrived = true;
+            const urgent = g.order.patience / g.order.maxPatience < 0.25;
+            g.bob += dt * (urgent ? 11 : 2.5);
+            g.mesh.position.y = CUSTOMER_Y + Math.abs(Math.sin(g.bob)) * (urgent ? 0.06 : 0.018);
+          } else {
+            g.bob += dt * 2.0;
+            g.mesh.position.y = CUSTOMER_Y + Math.sin(g.bob) * 0.015;
+          }
+        }
+      });
+
+      for (let i = gameState.departing.length - 1; i >= 0; i--) {
+        const d = gameState.departing[i];
+        const dir = Math.sign(d.targetX - d.mesh.position.x);
+        d.mesh.position.x += dir * d.speed * dt;
+        d.bob += dt * 11;
+        d.mesh.position.y = CUSTOMER_Y + Math.abs(Math.sin(d.bob)) * 0.09;
+        d.mesh.rotation.y = dir > 0 ? Math.PI * 0.42 : -Math.PI * 0.42;
+        if (Math.abs(d.targetX - d.mesh.position.x) < 0.25) {
+          world.remove(d.mesh);
+          gameState.departing.splice(i, 1);
+        }
+      }
+
+      // 6) 돼지 저금통으로 날아가는 동전 & 돼지 통통 반동
+      for (let i = gameState.flyingCoins.length - 1; i >= 0; i--) {
+        const fc = gameState.flyingCoins[i];
+        fc.t += dt * 1.9;
+        if (fc.t < 0) continue;
+        if (fc.t >= 1) {
+          world.remove(fc.mesh);
+          gameState.flyingCoins.splice(i, 1);
+          piggyBounce = 1.0;
+          continue;
+        }
+        fc.mesh.position.lerpVectors(fc.start, fc.end, fc.t);
+        fc.mesh.position.y += Math.sin(fc.t * Math.PI) * 1.1;
+        fc.mesh.rotation.z += dt * 12;
+      }
+
+      if (piggyBounce > 0.001) {
+        piggyBounce = Math.max(0, piggyBounce - dt * 5.2);
+        const s = Math.sin(piggyBounce * Math.PI) * 0.2;
+        piggy.scale.set(1 + s, 1 - s * 0.7, 1 + s);
+      } else {
+        piggy.scale.set(1, 1, 1);
+      }
+
+      // 7) 접시 위 가쓰오부시 살랑살랑 애니메이션
+      for (let i = 0; i < animatedKatsuo.length; i++) {
+        const f = animatedKatsuo[i];
+        const u = f.userData;
+        f.rotation.x = u.baseRx + Math.sin(nowSec * u.speed + u.phase) * 0.3;
+        f.rotation.z = u.baseRz + Math.cos(nowSec * u.speed * 0.8 + u.phase) * 0.22;
+      }
+
+      // 8) 파티클 업데이트
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.age += dt;
+        if (p.age >= p.life) {
+          world.remove(p.mesh);
+          p.mat.dispose();
+          particles.splice(i, 1);
+          continue;
+        }
+        p.vy -= p.grav * dt;
+        p.mesh.position.x += p.vx * dt;
+        p.mesh.position.y += p.vy * dt;
+        p.mesh.position.z += p.vz * dt;
+        const r = p.age / p.life;
+        p.mat.opacity = p.baseOp * (1 - r);
+        if (p.kind === 'steam' || p.kind === 'smoke') p.mesh.scale.setScalar(p.baseSc * (1 + r * 1.4));
+      }
+
+      // 9) 부드러운 카메라 보간(철판 ↔ 접시 클로즈업) + trauma² 흔들림
+      const lerpF = Math.min(1, dt * 6.5);
+      camPosCur.lerp(camPosGoal, lerpF);
+      camTargetCur.lerp(camTargetGoal, lerpF);
+
+      if (camShake.trauma > 0) {
+        camShake.trauma = Math.max(0, camShake.trauma - dt * 2.4);
+        const s = camShake.trauma * camShake.trauma;
+        camShake.t += dt * 34;
+        camera.position.set(
+          camPosCur.x + Math.sin(camShake.t * 1.7) * 0.12 * s,
+          camPosCur.y + Math.sin(camShake.t * 2.3) * 0.08 * s,
+          camPosCur.z
+        );
+      } else {
+        camera.position.copy(camPosCur);
+      }
+      camera.lookAt(camTargetCur);
+
+      renderer.render(scene, camera);
+    });
+  </script>
+</body>
+</html>

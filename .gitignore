@@ -13,6 +13,7 @@ dist/
 .DS_Store
 Thumbs.db
 *.log
+.idea/
 
 # 렌더링 임시 출력물
 exports/
