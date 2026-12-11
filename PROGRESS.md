@@ -40,16 +40,20 @@
   - [x] 최종 폴리싱 및 배포 패키지 완료:
     - [x] **영수증 내 내가 만든 타코야키 3D 스냅샷 사진(영업 모드는 베스트 서빙 접시 자동 저장) + `[영수증 이미지 저장]` 1클릭 PNG 다운로드** (`preserveDrawingBuffer: true` + 720×1160 고해상도 톱니 영수증 카드 생성)
     - [x] 360° 자유 방향 스와이프 뒤집기, 수평 액면 반죽 붓기 + 가장자리 노릇함 & 상태 링 시인성 보정, 과익힘(1.08+) 수축·쪼글아듦 변형, 화력 `약불 / 중불 / 강불` 재구성
-    - [x] 자연스러운 한국어 구어체 손님 반응(넣은 재료별 자동 조사 처리 + 팁 조용히 합산), `토핑하기` 완료 강조 & 토핑 뷰 인내심 바, `접시담기` 1:1 바닥 그림자 마커
-    - [x] Cloudflare Pages 배포용 정적 디렉터리 구성 완료: `deploy/index.html`(AI SYNC PLAY 허브) + `deploy/takoyaki/index.html`
+    - [x] 자연스러운 한국어 구어체 손님 반응(넣은 재료별 자동 조사 처리 + 팁 조용히 합산), `토핑하기` 완료 강조 & 토핑 뷰 인내심 바, `접시담기` 1:1 바닥 그림자 마커, **서빙 완료 시 모찌 손님 반달 눈웃음(`^ ^`) + 볼터치 전환**
+    - [x] **실제 녹음 Foley ASMR 사운드 7종 44.1kHz 원음 최적화 & 인라인 번들링**(`deploy/takoyaki/sfx/`): 소스 붓질(`sauce.mp3`), 마요네즈 연속 짜기(`mayo.mp3`), 파래·가쓰오 3종(`sprinkle1~3.mp3`), 열전사 영수증 출력음(`receipt.mp3`), 12초 심리스 겨울밤 거리 공기 루프(`ambience.mp3`), 뒤집기 무음 처리, 재료 연속 투하 지글 쿨다운
+    - [x] 모바일 실기기 버그 수정 완료: 주전자 손잡이 겹침 해제, 모바일 `접시담기` 철판 잔존 버그(`isBeingCarried`) 해결, 상단 가이드 바 말줄임표(`...`) 제거 & 간결한 문구 정리
+    - [x] **Cloudflare Workers Static Assets 배포 완료 (무료 · 트래픽 무제한 · 상업 허용 · `wrangler.jsonc`로 `deploy/` 폴더만 단독 서빙)**:
+      - **메인 허브**: `https://ai-sync-play.aisync.workers.dev/`
+      - **타코야키 게임 직통 링크**: **`https://ai-sync-play.aisync.workers.dev/takoyaki`**
+      - `git push origin main` 시 20~30초 자동 재배포 연동 완료
 
 ---
 
-## 3. 다음 할 일 (바로 이어서 진행)
-1. **Cloudflare Pages 연동 완료**:
-   - GitHub `hyeonminnnnn/contentStudio` 연결, Build command 비움, **Build output directory = `deploy`** 설정 → `https://<프로젝트명>.pages.dev/takoyaki` 오픈 및 실기기(모바일/PC) 확인
-2. **3호 게시물 (`mag-003`, `AI SKILL` · 첫 `9:16` 릴스 & 유튜브 쇼츠 동시 업로드)**:
-   - 15~20초 릴스 촬영 & 편집 (0~2초 버터 녹이고 주전자 기울여 굽는 3D 플레이 후킹 → 360° 뒤집기·마요 하트·가쓰오부시·열전사 영수증 → *"직접 해보실 게임 링크 + 사용한 14k★ AI 게임 스킬 정리본은 댓글에 '타코'"*)
-   - `content/magazine/mag-003/dm-guide.md` 작성 (Cloudflare Pages 플레이 링크 + `https://github.com/gamedev-skills/awesome-gamedev-agent-skills` 설치법 + 실제 사용 프롬프트)
-3. **2주 실험(6개 발행) 종료 후**:
-   - 조회수·저장·댓글 데이터 점검 후 `AI SYNC` 확장 또는 크티(CTEE) 후원·유료 템플릿 전환 판단
+## 3. 다음 할 일 (주말에 집에서 바로 이어서 진행!)
+1. **3호 게시물 (`mag-003`, `AI SKILL` · 첫 `9:16` 릴스 & 유튜브 쇼츠 + 스레드 동시 업로드)**:
+   - **실제 게임 플레이 링크**: `https://ai-sync-play.aisync.workers.dev/takoyaki`
+   - 15~20초 바이럴 릴스 대본·촬영 컷리스트 작성 및 녹화/편집 (0~2초 버터 녹이고 주전자 기울여 굽는 3D 플레이 후킹 → 360° 뒤집기·마요 하트·가쓰오부시·모찌 손님 `^ ^` 눈웃음·열전사 영수증 출력 → *"직접 해보실 게임 링크 + 사용한 14k★ AI 게임 스킬 정리본은 댓글에 '타코'"*)
+   - `content/magazine/mag-003/dm-guide.md` 작성 (라이브 게임 링크 + `https://github.com/gamedev-skills/awesome-gamedev-agent-skills` 설치법 + 실제 제작 프롬프트 + 노션 정리본용 초안)
+2. **2주 실험(6개 발행) 종료 후**:
+   - 조회수·저장·댓글 데이터 점검 후 `AI SYNC` 확장 또는 크티(CTEE) 커피 후원·유료 템플릿 전환 판단
