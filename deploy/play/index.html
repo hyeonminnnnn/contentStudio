@@ -8547,20 +8547,20 @@ function syncWorkspaceLayout() {
     pitcherRestPos.set(2.92, env.counterTopY, 0.46);
     setPickStationPos(2.54, -1.04);
   } else {
-    // 10분 영업 모드 (모바일 9:16 세로): 세로형 3판을 꽉 차게 밀착 배치 + 앞쪽 중앙 나무 배 접시(여유 간격 확보)
+    // 10분 영업 모드 (모바일 세로): 세로형 3판을 화면 가로에 꽉 차게 밀착 배치 + 도구 겹침 방지(꼬치/주전자 완전 분리)
     freePanSlot.pan.group.visible = false;
-    const xs = [-1.14, 0.0, 1.14];
+    const xs = [-1.18, 0.0, 1.18];
     for (let p = 0; p < 3; p++) {
       shiftPanSlots[p].pan.group.visible = true;
-      shiftPanSlots[p].pan.group.scale.setScalar(0.72);
-      shiftPanSlots[p].pan.group.position.set(xs[p], env.counterTopY, -0.14);
+      shiftPanSlots[p].pan.group.scale.setScalar(0.76);
+      shiftPanSlots[p].pan.group.position.set(xs[p], env.counterTopY, -0.22);
     }
-    boat.group.position.set(0.0, env.counterTopY, 1.72);
-    boat.group.scale.setScalar(0.76);
+    boat.group.position.set(0.0, env.counterTopY, 1.54);
+    boat.group.scale.setScalar(0.74);
 
-    setButterStationPos(-1.72, 1.56);
-    pitcherRestPos.set(1.74, env.counterTopY, 1.62);
-    setPickStationPos(1.54, 0.78);
+    setButterStationPos(-1.62, 1.56);
+    pitcherRestPos.set(1.66, env.counterTopY, 1.58);
+    setPickStationPos(2.28, -0.58);
   }
 
   // 토핑 소품 4종을 현재 나무 배 접시 좌우에 자동 배치 (영업 모드 조리 뷰에서는 철판·도구 간섭 방지를 위해 숨김)
@@ -8610,13 +8610,33 @@ function updateCameraForView() {
     // 2) 제작판 뷰: 자유 모드(가로 1판) vs 영업 모드(세로 3판 확대 고정 + 앞쪽 접시)
     if (isShift) {
       if (mobile) {
-        cameraRig.setView(new THREE.Vector3(0, 5.95, 4.45), new THREE.Vector3(0, 0.16, 0.84), 55);
+        // 카톡 인앱 브라우저(390x680) ~ 전체화면 폰(390x844) 어떤 비율에서도 3판이 가로 98%로 꽉 차고
+        // 위쪽 하늘/손님 여백을 줄인 1인칭 내려다보기 각도로 자동 맞춤!
+        const fov = 46;
+        const halfTan = Math.tan((fov * 0.5) * Math.PI / 180);
+        const dPan = Math.max(5.8, Math.min(9.6, 1.80 / (halfTan * Math.max(aspect, 0.42))));
+        const dLook = dPan * 0.94;
+        const lookZ = 0.98;
+        cameraRig.setView(
+          new THREE.Vector3(0, 0.16 + dLook * 0.90, lookZ + dLook * 0.435),
+          new THREE.Vector3(0, 0.16, lookZ),
+          fov
+        );
       } else {
         cameraRig.setView(new THREE.Vector3(0, 4.75, 4.25), new THREE.Vector3(0, 0.16, 0.96), 46);
       }
     } else {
       if (mobile) {
-        cameraRig.setView(new THREE.Vector3(0, 5.45, 4.45), new THREE.Vector3(0, 0.22, 0.82), 52);
+        const fov = 48;
+        const halfTan = Math.tan((fov * 0.5) * Math.PI / 180);
+        const dPan = Math.max(4.6, Math.min(7.8, 1.54 / (halfTan * Math.max(aspect, 0.42))));
+        const dLook = dPan * 0.95;
+        const lookZ = 1.04;
+        cameraRig.setView(
+          new THREE.Vector3(0, 0.20 + dLook * 0.88, lookZ + dLook * 0.475),
+          new THREE.Vector3(0, 0.20, lookZ),
+          fov
+        );
       } else {
         cameraRig.setView(new THREE.Vector3(0, 4.45, 4.05), new THREE.Vector3(0, 0.30, 0.84), 45);
       }
