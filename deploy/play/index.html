@@ -805,8 +805,8 @@
     .overlay.hidden { display: none; }
 
     .modal-card {
-      width: min(375px, 100%);
-      padding: 22px 18px 18px;
+      width: min(356px, 100%);
+      padding: 24px 20px 20px;
       text-align: center;
     }
 
@@ -823,18 +823,19 @@
     }
 
     .modal-card h1 {
-      margin: 0 0 6px;
-      font-size: 24px;
+      margin: 2px 0 8px;
+      font-size: 25px;
       font-weight: 900;
       letter-spacing: -0.03em;
     }
 
     .modal-sub {
-      margin: 0 0 14px;
+      margin: 0 0 18px;
       font-size: 13px;
-      line-height: 1.48;
+      line-height: 1.55;
       color: var(--ink-soft);
       font-weight: 600;
+      word-break: keep-all;
     }
 
     .step-box {
@@ -878,8 +879,8 @@
       width: 100%;
       border: 2px solid var(--ink);
       border-radius: 12px;
-      padding: 12px 10px;
-      font-size: 14px;
+      padding: 13px 12px;
+      font-size: 14.5px;
       font-weight: 800;
       cursor: pointer;
       box-shadow: 0 3px 0 var(--ink);
@@ -891,7 +892,7 @@
     }
 
     .cta-btn.primary { background: var(--coral); color: #fff; }
-    .cta-btn.secondary { background: var(--amber); color: var(--ink); }
+    .cta-btn.secondary { background: var(--cream-soft); color: var(--ink); }
     .cta-sub { display: block; font-size: 10.5px; font-weight: 700; opacity: 0.9; margin-top: 2px; }
 
     /* 진짜 한국 열전사 종이 영수증 디자인 (톱니 절취선 + 스탬프 + 바코드) */
@@ -1290,18 +1291,11 @@
         <rect x="21" y="49.5" width="22" height="5.2" rx="2.2" fill="#221912"/>
         <line x1="32" y1="54.7" x2="32" y2="59.5" stroke="#e5532f" stroke-width="3.2" stroke-linecap="round"/>
       </svg>
-      <span class="badge-chip">겨울밤 포장마차</span>
       <h1>문어 굽는 밤</h1>
-      <p class="modal-sub">눈 내리는 겨울밤, 버터 녹여 직접 구워 파는<br />우리 동네 타코야키 포장마차입니다.</p>
+      <p class="modal-sub">눈 내리는 겨울밤, 우리 동네 타코야키 포장마차입니다.<br />10분 동안 영업해 최고 매출을 기록해 보세요.</p>
       <div class="mode-grid">
-        <button class="cta-btn primary" id="btn-start-shift">
-          10분 영업 시작
-          <span class="cta-sub">손님 응대 · 매출 정산</span>
-        </button>
-        <button class="cta-btn secondary" id="btn-start-free">
-          자유 만들기
-          <span class="cta-sub">시간 무제한 · 완성 평가</span>
-        </button>
+        <button class="cta-btn primary" id="btn-start-shift">영업 시작</button>
+        <button class="cta-btn secondary" id="btn-start-free">연습하기</button>
       </div>
     </div>
   </div>
@@ -1353,8 +1347,8 @@
           <span>영수증 이미지 저장</span>
         </button>
         <div class="mode-grid">
-          <button class="cta-btn primary" id="btn-replay-shift">10분 다시 영업</button>
-          <button class="cta-btn secondary" id="btn-replay-free">자유 만들기</button>
+          <button class="cta-btn primary" id="btn-replay-shift">다시 영업</button>
+          <button class="cta-btn secondary" id="btn-replay-free">연습하기</button>
         </div>
       </div>
     </div>
@@ -8176,7 +8170,7 @@ const gameState = {
   handTool: null,        // 현재 손에 든 도구: null | 'butter' | 'pitcher' | 'pick' | 'plate' | 'octopus' | 'negi' | 'tenkasu' | 'ginger'
   topTool: 'sauce',      // 토핑 뷰 도구: 'sauce' | 'mayo' | 'katsuo' | 'aonori'
   heatLevel: 1,          // 자유 모드 단일 화력 (-1: 꺼짐, 0: 약불, 1: 중불, 2: 강불)
-  panHeats: [1, 1, 0],   // 영업 모드 3단 불판 개별 화력 (0: 1번판·위, 1: 2번판·중, 2: 3번판·아래)
+  panHeats: [1, 1, 0],   // 영업 모드 3단 불판 개별 화력 (0: 1번판·좌, 1: 2번판·중, 2: 3번판·우)
   timeLeft: SHIFT_DURATION,
   elapsed: 0,
   money: 0,
@@ -8538,35 +8532,35 @@ function syncWorkspaceLayout() {
     pitcherRestPos.set(2.18, env.counterTopY, 0.72);
     setPickStationPos(1.88, -0.82);
   } else if (!mobile) {
-    // 10분 영업 모드 (PC 가로): 세로형(2x4) 8구 주물판 3개 좌·중·우 나란히 + 앞쪽 중앙 나무 배 접시!
+    // 10분 영업 모드 (PC 가로): 세로형(2x4) 8구 주물판 3개 좌·중·우 큼직하게 고정 + 앞쪽 중앙 나무 배 접시(다이얼과 여유 간격 확보)
     freePanSlot.pan.group.visible = false;
-    const xs = [-1.30, 0.0, 1.30];
+    const xs = [-1.38, 0.0, 1.38];
     for (let p = 0; p < 3; p++) {
       shiftPanSlots[p].pan.group.visible = true;
-      shiftPanSlots[p].pan.group.scale.setScalar(0.80);
-      shiftPanSlots[p].pan.group.position.set(xs[p], env.counterTopY, 0.02);
+      shiftPanSlots[p].pan.group.scale.setScalar(0.86);
+      shiftPanSlots[p].pan.group.position.set(xs[p], env.counterTopY, -0.14);
     }
-    boat.group.position.set(0.0, env.counterTopY, 1.96);
-    boat.group.scale.setScalar(0.84);
+    boat.group.position.set(0.0, env.counterTopY, 1.84);
+    boat.group.scale.setScalar(0.82);
 
-    setButterStationPos(-2.72, 0.42);
-    pitcherRestPos.set(2.74, env.counterTopY, 0.56);
-    setPickStationPos(2.38, -0.92);
+    setButterStationPos(-2.90, 0.32);
+    pitcherRestPos.set(2.92, env.counterTopY, 0.46);
+    setPickStationPos(2.54, -1.04);
   } else {
-    // 10분 영업 모드 (모바일 9:16 세로): 세로형(2x4) 8구 주물판 3개 좌·중·우 나란히 + 앞쪽 나무 배 접시!
+    // 10분 영업 모드 (모바일 9:16 세로): 세로형 3판을 꽉 차게 밀착 배치 + 앞쪽 중앙 나무 배 접시(여유 간격 확보)
     freePanSlot.pan.group.visible = false;
-    const xs = [-1.10, 0.0, 1.10];
+    const xs = [-1.14, 0.0, 1.14];
     for (let p = 0; p < 3; p++) {
       shiftPanSlots[p].pan.group.visible = true;
-      shiftPanSlots[p].pan.group.scale.setScalar(0.68);
-      shiftPanSlots[p].pan.group.position.set(xs[p], env.counterTopY, 0.0);
+      shiftPanSlots[p].pan.group.scale.setScalar(0.72);
+      shiftPanSlots[p].pan.group.position.set(xs[p], env.counterTopY, -0.14);
     }
-    boat.group.position.set(0.0, env.counterTopY, 1.88);
-    boat.group.scale.setScalar(0.80);
+    boat.group.position.set(0.0, env.counterTopY, 1.72);
+    boat.group.scale.setScalar(0.76);
 
-    setButterStationPos(-1.62, 1.54);
-    pitcherRestPos.set(1.66, env.counterTopY, 1.62);
-    setPickStationPos(1.42, 0.88);
+    setButterStationPos(-1.72, 1.56);
+    pitcherRestPos.set(1.74, env.counterTopY, 1.62);
+    setPickStationPos(1.54, 0.78);
   }
 
   // 토핑 소품 4종을 현재 나무 배 접시 좌우에 자동 배치 (영업 모드 조리 뷰에서는 철판·도구 간섭 방지를 위해 숨김)
@@ -8613,16 +8607,16 @@ function updateCameraForView() {
       cameraRig.setView(new THREE.Vector3(0, 2.22, 3.85), new THREE.Vector3(0, 0.86, -1.65), 46);
     }
   } else if (gameState.viewMode === 'cook') {
-    // 2) 제작판 뷰: 자유 모드(가로 1판) vs 영업 모드(세로 3판 좌·중·우 + 앞쪽 접시)
+    // 2) 제작판 뷰: 자유 모드(가로 1판) vs 영업 모드(세로 3판 확대 고정 + 앞쪽 접시)
     if (isShift) {
       if (mobile) {
-        cameraRig.setView(new THREE.Vector3(0, 7.35, 5.25), new THREE.Vector3(0, 0.16, 0.88), 54);
+        cameraRig.setView(new THREE.Vector3(0, 5.95, 4.45), new THREE.Vector3(0, 0.16, 0.84), 55);
       } else {
-        cameraRig.setView(new THREE.Vector3(0, 5.35, 4.55), new THREE.Vector3(0, 0.22, 0.78), 46);
+        cameraRig.setView(new THREE.Vector3(0, 4.75, 4.25), new THREE.Vector3(0, 0.16, 0.96), 46);
       }
     } else {
       if (mobile) {
-        cameraRig.setView(new THREE.Vector3(0, 6.45, 5.15), new THREE.Vector3(0, 0.22, 0.92), 54);
+        cameraRig.setView(new THREE.Vector3(0, 5.45, 4.45), new THREE.Vector3(0, 0.22, 0.82), 52);
       } else {
         cameraRig.setView(new THREE.Vector3(0, 4.45, 4.05), new THREE.Vector3(0, 0.30, 0.84), 45);
       }
@@ -10157,7 +10151,7 @@ function refreshOrderUI() {
   if (gameState.mode !== 'shift' || gameState.phase !== 'playing' || !gameState.queue[0]) {
     bubble.classList.add('hidden');
     if (topStrip) topStrip.classList.add('hidden');
-    compactBadge.textContent = gameState.mode === 'free' ? '자유 제작 중' : '손님 대기 중';
+    compactBadge.textContent = gameState.mode === 'free' ? '연습 중' : '손님 대기 중';
     refreshTrayUI();
     return;
   }
